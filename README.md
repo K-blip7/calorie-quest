@@ -2,6 +2,12 @@
 
 En spillaktig, RPG-inspirert kaloriteller som gjør kaloriregnskap til noe morsommere enn et regneark. I stedet for tall og lister har du en kanin-maskot hvis humør og "HP" (gulrøtter) reflekterer hvor mye av dagsbudsjettet du har igjen.
 
+## Åpne appen
+
+👉 **[k-blip7.github.io/calorie-quest](https://k-blip7.github.io/calorie-quest/)**
+
+Ingen installasjon, konto eller kloning nødvendig — åpne lenken i nettleseren og appen kjører med en gang. Du trenger kun din egen API-nøkkel (se under) for å aktivere AI-funksjonene.
+
 ## Funksjoner
 
 - **Kanin-følgesvenn**: Maskoten reagerer på fremgangen din i sanntid — humør og "HP"-bar (gulrøtter) endres etter hvor mye av kaloribudsjettet som er igjen, og en liten feiringsanimasjon dukker opp når du logger trening.
@@ -13,7 +19,56 @@ En spillaktig, RPG-inspirert kaloriteller som gjør kaloriregnskap til noe morso
 - **5 visuelle temaer**: Fantasy, Space, Ocean, Viking og Light.
 - **Fungerer som app (PWA)**: Kan installeres på hjemskjermen på mobil/desktop, fungerer offline for grensesnittet takket være en service worker.
 
-## Kom i gang
+## Personvern: ingen data sendes til noen server
+
+Calorie Quest har **ingen backend og ingen server vi kontrollerer**. Appen er ren HTML/CSS/JavaScript som kjører 100 % i din egen nettleser.
+
+- **Lagres kun lokalt** i nettleserens `localStorage` på din enhet: profil (alder, vekt, notater), matlogg, historikk/streaks, valgt tema og API-nøkkelen din. Ingenting av dette forlater enheten din eller sendes til oss — det finnes ingen database å sende det til.
+- **Sendes direkte til AI-leverandøren, ikke via oss**: Når du analyserer et bilde eller en tekst, sendes forespørselen direkte fra nettleseren din til Anthropic sin eller Googles API, med din egen API-nøkkel. Ingen mellomliggende server ser eller lagrer dataene dine.
+- Sletter du nettleserdataene (eller trykker "Slett all logg og statistikk" i innstillinger), er informasjonen borte for godt — det finnes ingen sky-backup å hente den fra.
+
+## Skaffe og sette inn API-nøkkel
+
+Du trenger én nøkkel — enten fra Anthropic (Claude) eller Google (Gemini). Begge fungerer like godt for bilde- og tekstanalyse.
+
+### Alternativ A: Claude (Anthropic)
+
+1. Gå til [console.anthropic.com](https://console.anthropic.com) og logg inn / opprett en konto.
+2. Gå til **API Keys** i menyen → **Create Key**.
+3. Kopiér nøkkelen (starter med `sk-ant-...`) — den vises kun én gang.
+4. Åpne Calorie Quest → tannhjul-ikonet (⚙, øverst til høyre) → under **AI-leverandør**, velg **Claude** → lim inn nøkkelen i feltet → trykk **Lagre**.
+
+Merk: Anthropic krever at det legges inn betalingskort/forhåndsbetalt kreditt på kontoen (pay-as-you-go) — det finnes ikke et gratisnivå.
+
+### Alternativ B: Gemini (Google)
+
+1. Gå til [aistudio.google.com/apikey](https://aistudio.google.com/apikey) og logg inn med en Google-konto.
+2. Trykk **Create API key** (eller **Get API key**).
+3. Kopiér nøkkelen (starter med `AIza...`).
+4. Åpne Calorie Quest → tannhjul-ikonet → under **AI-leverandør**, velg **Gemini** → lim inn nøkkelen i feltet → trykk **Lagre**.
+
+Google AI Studio har en gratis kvote, så dette er det enkleste alternativet å komme i gang med.
+
+## Installer som app på mobilen
+
+Appen er en PWA (Progressive Web App) og kan installeres som en vanlig app-ikon på hjemskjermen — uten app-butikk.
+
+### Android
+
+1. Åpne [lenken over](https://k-blip7.github.io/calorie-quest/) i Chrome, Vivaldi eller en annen Chromium-basert nettleser.
+2. Trykk **"Installer app"** hvis det dukker opp i adressefeltet, eller åpne meny-ikonet (⋮) → **"Installer app"** / **"Legg til på startskjerm"**.
+3. Bekreft. Appen dukker nå opp som et eget ikon på hjemskjermen og åpnes uten adressefelt/nettleser-UI.
+
+### iPhone / iPad (iOS)
+
+1. Åpne lenken i **Safari** (PWA-installasjon virker kun via Safari på iOS — ikke Chrome eller andre nettlesere, dette er en begrensning fra Apple).
+2. Trykk på del-ikonet (firkant med pil opp) nederst.
+3. Velg **"Legg til på Hjem-skjerm"** → **Legg til**.
+4. Appen dukker nå opp som et eget ikon på hjemskjermen.
+
+## Kjøre lokalt (for utviklere)
+
+De fleste trenger ikke dette — bruk lenken over. Dette er kun relevant hvis du vil endre koden selv.
 
 Appen er en enkelt selvstendig HTML-fil — ingen bygg-steg eller avhengigheter kreves.
 
@@ -24,10 +79,6 @@ Appen er en enkelt selvstendig HTML-fil — ingen bygg-steg eller avhengigheter 
    ```
 3. Åpne `http://localhost:8080` i nettleseren
 4. Gå til innstillinger og legg inn din egen API-nøkkel for Claude eller Gemini for å aktivere AI-analyse og coach
-
-## Personvern og API-nøkler
-
-Appen har ingen backend. All data (profil, logg, API-nøkkel) lagres kun lokalt i nettleserens `localStorage` på din enhet. Bilder og tekst du analyserer sendes direkte fra nettleseren til Anthropic sin eller Googles API med din egen nøkkel — ingenting går via en mellomliggende server.
 
 ## Teknisk
 
