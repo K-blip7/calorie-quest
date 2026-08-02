@@ -1,4 +1,4 @@
-<!-- Calorie Quest v91 -->
+<!-- Calorie Quest v92 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -331,7 +331,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v91</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v92</div>
       </div>
       <div style="padding:12px;border-top:2px solid #1a1a3a;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;color:#ccc;background:rgba(255,255,255,0.06);border:2px solid #333;letter-spacing:1px;">LAGRE</button>
@@ -466,6 +466,18 @@ function playBunnyAnimation(bunnyEl,containerEl){
 function getUsed(){return state.log.filter(e=>e.type==="food").reduce((s,e)=>s+e.calories,0)}
 function getBurned(){return state.log.filter(e=>e.type==="exercise").reduce((s,e)=>s+e.calories,0)}
 function getRemaining(){return state.budget-getUsed()+getBurned()}
+
+const OVER_BUDGET_SAD_THRESHOLD = 0.12; // 12% over budget = maximally sad
+
+// -1 (max sad) .. 0 (neutral, day start) .. +1 (max happy, remaining===0)
+function moodValue(remaining,budget){
+  if(!budget||budget<=0) return 0;
+  if(remaining>=0){
+    return Math.min(1,Math.max(0,1-remaining/budget));
+  }
+  const overFrac=Math.min(1,(-remaining/budget)/OVER_BUDGET_SAD_THRESHOLD);
+  return -overFrac;
+}
 
 function loadAll(){
   state.themeId=load("cq_theme","auto");
@@ -700,62 +712,45 @@ function heroSVG(mood,th,questsDone,trainedToday){
   const fur="#ffffff", furShade="#e8e8ee", innerEar="#ffb6c1", nose="#ff8c9d";
   const capeRed="#e23b3b", capeDark="#b92e2e";
 
-  // Ears: happy2=up straight, happy1=up slight, neutral=relaxed, sad1=droop, sad2=full droop
-  let ears;
-  if(mood==="sad2"){
-    ears=`<ellipse cx="22" cy="34" rx="9" ry="20" fill="${fur}" transform="rotate(-50 22 34)"/>
-          <ellipse cx="22" cy="35" rx="5" ry="13" fill="${innerEar}" transform="rotate(-50 22 34)" opacity="0.85"/>
-          <ellipse cx="58" cy="34" rx="9" ry="20" fill="${fur}" transform="rotate(50 58 34)"/>
-          <ellipse cx="58" cy="35" rx="5" ry="13" fill="${innerEar}" transform="rotate(50 58 34)" opacity="0.85"/>`;
-  } else if(mood==="sad1"){
-    ears=`<ellipse cx="25" cy="26" rx="9" ry="20" fill="${fur}" transform="rotate(-34 25 26)"/>
-          <ellipse cx="25" cy="28" rx="5" ry="13" fill="${innerEar}" transform="rotate(-34 25 26)" opacity="0.85"/>
-          <ellipse cx="55" cy="26" rx="9" ry="20" fill="${fur}" transform="rotate(34 55 26)"/>
-          <ellipse cx="55" cy="28" rx="5" ry="13" fill="${innerEar}" transform="rotate(34 55 26)" opacity="0.85"/>`;
-  } else if(mood==="neutral"){
-    ears=`<ellipse cx="28" cy="18" rx="8.5" ry="20" fill="${fur}" transform="rotate(-18 28 18)"/>
-          <ellipse cx="28" cy="20" rx="4.5" ry="13" fill="${innerEar}" transform="rotate(-18 28 18)" opacity="0.85"/>
-          <ellipse cx="52" cy="18" rx="8.5" ry="20" fill="${fur}" transform="rotate(18 52 18)"/>
-          <ellipse cx="52" cy="20" rx="4.5" ry="13" fill="${innerEar}" transform="rotate(18 52 18)" opacity="0.85"/>`;
-  } else if(mood==="happy1"){
-    ears=`<ellipse cx="29" cy="16" rx="8.5" ry="20.5" fill="${fur}" transform="rotate(-12 29 16)"/>
-          <ellipse cx="29" cy="18" rx="4.5" ry="13.5" fill="${innerEar}" transform="rotate(-12 29 16)" opacity="0.85"/>
-          <ellipse cx="51" cy="16" rx="8.5" ry="20.5" fill="${fur}" transform="rotate(12 51 16)"/>
-          <ellipse cx="51" cy="18" rx="4.5" ry="13.5" fill="${innerEar}" transform="rotate(12 51 16)" opacity="0.85"/>`;
-  } else { // happy2
-    ears=`<ellipse cx="30" cy="15" rx="8.5" ry="21" fill="${fur}" transform="rotate(-8 30 15)"/>
-          <ellipse cx="30" cy="17" rx="4.5" ry="14" fill="${innerEar}" transform="rotate(-8 30 15)" opacity="0.85"/>
-          <ellipse cx="50" cy="15" rx="8.5" ry="21" fill="${fur}" transform="rotate(8 50 15)"/>
-          <ellipse cx="50" cy="17" rx="4.5" ry="14" fill="${innerEar}" transform="rotate(8 50 15)" opacity="0.85"/>`;
-  }
+  // Ears/face: mood is a continuous value -1 (max sad) .. 0 (neutral) .. +1 (max happy).
+  // Interpolated from the same keyframe params the old 5-bucket art used, so the
+  // rabbit's expression shifts gradually with progress toward the budget instead
+  // of jumping between fixed poses.
+  const progress=Math.max(0,mood), sadness=Math.max(0,-mood);
+  const lerp=(a,b,t)=>a+(b-a)*t;
 
-  // Face: eyes + mouth by 5 mood levels
-  let face;
-  if(mood==="sad2"){
-    face=`<circle cx="32" cy="48" r="3.5" fill="#3a3a45"/><circle cx="48" cy="48" r="3.5" fill="#3a3a45"/>
-          <circle cx="33" cy="47" r="1.2" fill="#fff"/><circle cx="49" cy="47" r="1.2" fill="#fff"/>
-          <path d="M34 61 Q40 56 46 61" stroke="#8a6a70" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
-  } else if(mood==="sad1"){
-    // Still within budget — keep a neutral (not sad) mouth; only ears show lower energy
-    face=`<circle cx="32" cy="48" r="3.5" fill="#3a3a45"/><circle cx="48" cy="48" r="3.5" fill="#3a3a45"/>
-          <circle cx="33" cy="47" r="1.2" fill="#fff"/><circle cx="49" cy="47" r="1.2" fill="#fff"/>
-          <line x1="36" y1="59" x2="44" y2="59" stroke="#8a6a70" stroke-width="2" stroke-linecap="round"/>`;
-  } else if(mood==="neutral"){
-    face=`<circle cx="32" cy="48" r="3.5" fill="#3a3a45"/><circle cx="48" cy="48" r="3.5" fill="#3a3a45"/>
-          <circle cx="33" cy="47" r="1.2" fill="#fff"/><circle cx="49" cy="47" r="1.2" fill="#fff"/>
-          <line x1="36" y1="59" x2="44" y2="59" stroke="#8a6a70" stroke-width="2" stroke-linecap="round"/>`;
-  } else if(mood==="happy1"){
-    face=`<circle cx="32" cy="48" r="3.7" fill="#3a3a45"/><circle cx="48" cy="48" r="3.7" fill="#3a3a45"/>
-          <circle cx="33.2" cy="46.8" r="1.3" fill="#fff"/><circle cx="49.2" cy="46.8" r="1.3" fill="#fff"/>
-          <path d="M36 58 Q40 61 44 58" stroke="#8a6a70" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-  } else { // happy2
-    face=`<circle cx="32" cy="47" r="4" fill="#3a3a45"/><circle cx="48" cy="47" r="4" fill="#3a3a45"/>
-          <circle cx="33.5" cy="45.5" r="1.5" fill="#fff"/><circle cx="49.5" cy="45.5" r="1.5" fill="#fff"/>
-          <path d="M35 58 Q40 63 45 58" stroke="#8a6a70" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-  }
-  // Nose + cheeks (cheeks on happy levels)
+  const eCx=sadness>0?lerp(28,22,sadness):lerp(28,30,progress);
+  const eCy=sadness>0?lerp(18,34,sadness):lerp(18,15,progress);
+  const eRx=sadness>0?lerp(8.5,9,sadness):8.5;
+  const eRy=sadness>0?20:lerp(20,21,progress);
+  const eAng=sadness>0?lerp(18,50,sadness):lerp(18,8,progress);
+  const iCy=sadness>0?lerp(20,35,sadness):lerp(20,17,progress);
+  const iRx=sadness>0?lerp(4.5,5,sadness):4.5;
+  const iRy=sadness>0?13:lerp(13,14,progress);
+  const ears=`<ellipse cx="${eCx}" cy="${eCy}" rx="${eRx}" ry="${eRy}" fill="${fur}" transform="rotate(${-eAng} ${eCx} ${eCy})"/>
+        <ellipse cx="${eCx}" cy="${iCy}" rx="${iRx}" ry="${iRy}" fill="${innerEar}" transform="rotate(${-eAng} ${eCx} ${eCy})" opacity="0.85"/>
+        <ellipse cx="${80-eCx}" cy="${eCy}" rx="${eRx}" ry="${eRy}" fill="${fur}" transform="rotate(${eAng} ${80-eCx} ${eCy})"/>
+        <ellipse cx="${80-eCx}" cy="${iCy}" rx="${iRx}" ry="${iRy}" fill="${innerEar}" transform="rotate(${eAng} ${80-eCx} ${eCy})" opacity="0.85"/>`;
+
+  // Eyes only grow/brighten on the happy side (matches original: sad1/sad2/neutral share eyes)
+  const eyeR=lerp(3.5,4.0,progress);
+  const eyeCy=lerp(48,47,progress);
+  const hlR=lerp(1.2,1.5,progress),hlCy=lerp(47,45.5,progress);
+  // Mouth: flat near mood=0, smile curve (+offset) toward happy, frown curve (-offset) toward sad
+  const mx1=sadness>0?lerp(36,34,sadness):lerp(36,35,progress);
+  const mx2=sadness>0?lerp(44,46,sadness):lerp(44,45,progress);
+  const my=sadness>0?lerp(59,61,sadness):lerp(59,58,progress);
+  const ctrlOffset=sadness>0?lerp(0,-5,sadness):lerp(0,5,progress);
+  const mouthPath=Math.abs(ctrlOffset)<0.3
+    ?`<line x1="${mx1}" y1="${my}" x2="${mx2}" y2="${my}" stroke="#8a6a70" stroke-width="2" stroke-linecap="round"/>`
+    :`<path d="M${mx1} ${my} Q40 ${my+ctrlOffset} ${mx2} ${my}" stroke="#8a6a70" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  const face=`<circle cx="32" cy="${eyeCy}" r="${eyeR}" fill="#3a3a45"/><circle cx="48" cy="${eyeCy}" r="${eyeR}" fill="#3a3a45"/>
+        <circle cx="33" cy="${hlCy}" r="${hlR}" fill="#fff"/><circle cx="49" cy="${hlCy}" r="${hlR}" fill="#fff"/>
+        ${mouthPath}`;
+  // Nose + cheeks (cheeks fade in only on the happy side, past halfway progress)
   const noseEl=`<path d="M37 53 L43 53 L40 57 Z" fill="${nose}"/>`;
-  const cheeks=(mood==="happy1"||mood==="happy2")?`<circle cx="26" cy="54" r="3.5" fill="${innerEar}" opacity="0.6"/><circle cx="54" cy="54" r="3.5" fill="${innerEar}" opacity="0.6"/>`:"";
+  const cheekOp=Math.max(0,(progress-0.4)/0.6)*0.6;
+  const cheeks=cheekOp>0.02?`<circle cx="26" cy="54" r="3.5" fill="${innerEar}" opacity="${cheekOp.toFixed(2)}"/><circle cx="54" cy="54" r="3.5" fill="${innerEar}" opacity="${cheekOp.toFixed(2)}"/>`:"";
 
   // Red cape behind body — only when trained today
   const cape=trainedToday
@@ -884,11 +879,9 @@ function renderMain(){
   else if(pct>=40)carrots=3;
   else if(pct>=20)carrots=2;
   else carrots=1;
-  // Mood: ears/posture reflect energy level by carrots; mouth only turns sad when OVER budget.
-  // over budget (0 carrots) -> sad2 (sad mouth). 1 carrot -> sad1 (droopy ears, neutral mouth).
-  let mood;
-  if(remaining<=0)mood="sad2";
-  else mood=["sad1","sad1","neutral","happy1","happy2"][Math.max(0,carrots-1)]||"neutral";
+  // Mood: continuous value -1 (max sad, over budget) .. 0 (neutral, day start) .. +1
+  // (max happy, remaining hit ~0). See moodValue().
+  const mood=moodValue(remaining,state.budget);
   const questsDone=QUESTS.filter(q=>q.check(state.log,remaining)).length;
   const trainedToday=getBurned()>0;
   el("hero-svg").innerHTML=heroSVG(mood,th,questsDone,trainedToday);
