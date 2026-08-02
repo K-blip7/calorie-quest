@@ -1,4 +1,4 @@
-<!-- Calorie Quest v90 -->
+<!-- Calorie Quest v91 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -331,7 +331,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v90</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v91</div>
       </div>
       <div style="padding:12px;border-top:2px solid #1a1a3a;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;color:#ccc;background:rgba(255,255,255,0.06);border:2px solid #333;letter-spacing:1px;">LAGRE</button>
@@ -386,7 +386,7 @@ const THEMES = {
 const QUESTS = [
   {id:"log3",icon:"🍽",label:"Logg 3 måltider",check:log=>log.filter(e=>e.type==="food").length>=3},
   {id:"train",icon:"⚡",label:"Tren én gang",check:log=>log.some(e=>e.type==="exercise")},
-  {id:"budget",icon:"🛡",label:"Hold budsjettet",check:(log,rem)=>rem>=0}
+  {id:"budget",icon:"🛡",label:"Hold budsjettet",check:(log,rem)=>log.some(e=>e.type==="food")&&rem>=0}
 ];
 
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
@@ -478,8 +478,11 @@ function loadAll(){
   state.coachInstructions=load("cq_coachinstr",DEFAULT_COACH_INSTRUCTIONS);
   state.exerciseGoal=load("cq_exercisegoal",3);
   const day=load("cq_day",null);
-  // If stored day is from a previous date, archive its totals into history before resetting
-  if(day&&day.date!==TODAY&&day.log&&day.log.length){
+  // If stored day is from a previous date, archive it (even if empty — an
+  // untracked day is a miss, not a free pass) and backfill any calendar days
+  // in between that never got a cq_day record at all (app not opened those days).
+  if(day&&day.date!==TODAY){
+    backfillMissedDays(day.date,TODAY);
     archiveDay(day);
   }
   state.log=(day&&day.date===TODAY)?day.log:[];
@@ -492,12 +495,16 @@ function loadAll(){
 }
 function saveDay(){save("cq_day",{date:TODAY,log:state.log})}
 
-// --- Invisible 7-day history (totals only, used as input to coach) ---
+// --- Invisible day history (totals only, used as input to coach/streaks) ---
 function archiveDay(day){
-  const eaten=day.log.filter(e=>e.type==="food").reduce((s,e)=>s+e.calories,0);
-  const burned=day.log.filter(e=>e.type==="exercise").reduce((s,e)=>s+e.calories,0);
+  const log=day.log||[];
+  const eaten=log.filter(e=>e.type==="food").reduce((s,e)=>s+e.calories,0);
+  const burned=log.filter(e=>e.type==="exercise").reduce((s,e)=>s+e.calories,0);
   const budget=load("cq_budget",2000);
-  const entry={date:day.date,eaten,burned,budget,withinBudget:(eaten-burned)<=budget};
+  const logged=log.length>0;
+  // A day with nothing logged is never "within budget" — it's an untracked
+  // miss, not a free pass, even though eaten-burned<=budget is trivially true.
+  const entry={date:day.date,eaten,burned,budget,withinBudget:logged&&(eaten-burned)<=budget,logged};
   let hist=load("cq_history",[]);
   // Avoid duplicate for same date
   hist=hist.filter(h=>h.date!==day.date);
@@ -506,6 +513,40 @@ function archiveDay(day){
   hist.sort((a,b)=>a.date<b.date?-1:1);
   if(hist.length>720)hist=hist.slice(hist.length-720);
   save("cq_history",hist);
+}
+
+// Parses "YYYY-MM-DD" as a local-midnight Date (matches dateStr's local
+// convention — avoids new Date(str), which parses date-only ISO strings as
+// UTC and can shift the date in negative-UTC-offset zones).
+function parseLocalDate(ds){
+  const [y,m,d]=ds.split("-").map(Number);
+  return new Date(y,m-1,d);
+}
+
+// Records an explicit "no data" miss in cq_history for every calendar day
+// strictly between fromDate and toDate (exclusive) that doesn't already have
+// a history entry — covers the case where the app wasn't opened at all for
+// one or more days, so those dates never got a cq_day record to archive from.
+function backfillMissedDays(fromDate,toDate){
+  const from=parseLocalDate(fromDate),to=parseLocalDate(toDate);
+  const budget=load("cq_budget",2000);
+  let hist=load("cq_history",[]);
+  const existing=new Set(hist.map(h=>h.date));
+  const MAX_BACKFILL_DAYS=730; // safety net; matches the 720-day retention cap
+  let added=false;
+  const d=new Date(from);d.setDate(d.getDate()+1);
+  for(let i=0;i<MAX_BACKFILL_DAYS&&d<to;i++,d.setDate(d.getDate()+1)){
+    const ds=dateStr(d);
+    if(!existing.has(ds)){
+      hist.push({date:ds,eaten:0,burned:0,budget,withinBudget:false,logged:false});
+      added=true;
+    }
+  }
+  if(added){
+    hist.sort((a,b)=>a.date<b.date?-1:1);
+    if(hist.length>720)hist=hist.slice(hist.length-720);
+    save("cq_history",hist);
+  }
 }
 function getHistory(){return load("cq_history",[]);}
 
