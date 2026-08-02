@@ -1,4 +1,4 @@
-<!-- Calorie Quest v89 -->
+<!-- Calorie Quest v90 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -329,9 +329,9 @@
           <div style="font-size:12px;margin-top:12px;opacity:0.35;line-height:1.6;">Nøkler lagres kun lokalt på denne enheten.</div>
         </div>
         <!-- Reset day (forslag A) -->
-        <button class="btn" id="btn-reset-day" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 NULLSTILL DAGENS LOGG</button>
+        <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v89</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v90</div>
       </div>
       <div style="padding:12px;border-top:2px solid #1a1a3a;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;color:#ccc;background:rgba(255,255,255,0.06);border:2px solid #333;letter-spacing:1px;">LAGRE</button>
@@ -1421,11 +1421,17 @@ function init(){
   el("settings-budget").addEventListener("focus",e=>e.target.select());
   el("settings-budget").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"");});
   el("btn-save-settings").addEventListener("click",()=>{const nb=parseInt(el("settings-budget").value)||2000,nk=el("settings-api").value.trim(),gk=el("settings-gemini").value.trim();state.budget=nb;state.apiKey=nk;state.geminiKey=gk;state.profile.age=el("settings-age").value.trim();state.profile.weight=el("settings-weight").value.trim();state.profile.notes=el("settings-notes").value.trim();const ci=el("settings-coachinstr").value.trim();state.coachInstructions=ci||DEFAULT_COACH_INSTRUCTIONS;save("cq_budget",nb);save("cq_apikey",nk);save("cq_geminikey",gk);save("cq_provider",state.provider);save("cq_theme",state.themeId);save("cq_profile",state.profile);save("cq_coachlen",state.coachLen);save("cq_exercisegoal",state.exerciseGoal);save("cq_coachinstr",state.coachInstructions);save("cq_coach",null);applyTheme(resolveTheme(state.themeId));renderMain();navTo("main");showToast("⚙ LAGRET!");});
-  // (A) Reset day button
-  el("btn-reset-day").addEventListener("click",()=>{
-    if(state.log.length===0){showToast("Loggen er allerede tom");return;}
-    if(confirm("Nullstille dagens logg? Dette kan ikke angres.")){
-      state.log=[];saveDay();renderMain();navTo("main");showToast("🗑 LOGG NULLSTILT!");
+  // Reset all log + statistics (today's log, history, streaks, cached coach text).
+  // Deliberately leaves profile/settings (budget, API-nøkler, tema, coach-instrukser osv.) urørt.
+  el("btn-reset-log").addEventListener("click",()=>{
+    if(state.log.length===0&&getHistory().length===0){showToast("Ingenting å slette");return;}
+    if(confirm("Slette all logg og statistikk? Dette fjerner dagens logg, historikk og streaks, men beholder profil og innstillinger. Kan ikke angres.")){
+      state.log=[];
+      saveDay();
+      save("cq_history",[]);
+      save("cq_coach",null);
+      save("cq_coachlogts",0);
+      renderMain();navTo("main");showToast("🗑 LOGG OG STATISTIKK SLETTET!");
     }
   });
   // Init nav
