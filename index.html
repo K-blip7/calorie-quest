@@ -1,4 +1,4 @@
-<!-- Calorie Quest v93 -->
+<!-- Calorie Quest v94 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -147,8 +147,9 @@
           </div>
         </div>
         <div id="remaining-panel" class="panel" style="margin:12px 12px 0;padding:22px 16px;text-align:center;border:3px solid;border-radius:4px;">
-          <div style="font-size:16px;letter-spacing:2px;margin-bottom:10px;opacity:0.5;">GJENSTÅENDE</div>
+          <div id="remaining-label" style="font-size:16px;letter-spacing:2px;margin-bottom:10px;opacity:0.5;">GJENSTÅENDE</div>
           <div id="remaining-val" style="font-size:64px;line-height:1;font-weight:700;transition:color 0.3s;"></div>
+          <div id="over-note" style="display:none;font-size:15px;margin-top:12px;">Litt over i dag, nye muligheter i morgen 🥕</div>
           <div id="net-calc" style="font-size:14px;margin-top:12px;opacity:0.55;letter-spacing:0.5px;"></div>
           <div id="budget-label" style="font-size:15px;margin-top:6px;opacity:0.4;letter-spacing:1px;"></div>
         </div>
@@ -205,7 +206,7 @@
         <div id="error-box" style="display:none;padding:14px;border:2px solid #ef4444;background:rgba(239,68,68,0.1);color:#fca5a5;font-size:13px;line-height:1.6;word-break:break-word;border-radius:2px;"></div>
       </div>
       <!-- Fixed confirm button at bottom -->
-      <div style="padding:12px;border-top:3px solid #1a1a3a;flex-shrink:0;">
+      <div class="action-bar" style="padding:12px;border-top:3px solid;flex-shrink:0;">
         <button class="btn" id="btn-add-confirm" style="width:100%;padding:16px;font-size:16px;border:3px solid;border-radius:2px;opacity:0.3;cursor:not-allowed;">✓ LEGG TIL</button>
       </div>
     </div>
@@ -243,7 +244,7 @@
         <!-- 1. Budget -->
         <div id="budget-card" class="panel" style="padding:20px;border:3px solid;">
           <div style="font-size:16px;letter-spacing:1px;margin-bottom:14px;opacity:0.5;">DAGLIG KALORIBUDSJETT</div>
-          <input id="settings-budget" type="text" inputmode="numeric" style="font-size:28px;text-align:center;padding:16px;letter-spacing:2px;font-weight:700;border-color:rgba(255,215,0,0.4);color:#ffd700;"/>
+          <input id="settings-budget" type="text" inputmode="numeric" style="font-size:28px;text-align:center;padding:16px;letter-spacing:2px;font-weight:700;"/>
           <div style="font-size:14px;margin-top:10px;text-align:center;opacity:0.3;letter-spacing:1px;">KCAL PER DAG</div>
         </div>
         <!-- Om meg (profile for AI coach) -->
@@ -331,10 +332,10 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v93</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v94</div>
       </div>
-      <div style="padding:12px;border-top:2px solid #1a1a3a;flex-shrink:0;">
-        <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;color:#ccc;background:rgba(255,255,255,0.06);border:2px solid #333;letter-spacing:1px;">LAGRE</button>
+      <div class="action-bar" style="padding:12px;border-top:2px solid;flex-shrink:0;">
+        <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;border:2px solid;letter-spacing:1px;">LAGRE</button>
       </div>
     </div>
 
@@ -376,11 +377,11 @@ Vær ærlig og direkte, men ALDRI skambelagt – ikke kall mat "syndig" eller "d
 let state = { themeId:"auto", budget:2000, log:[], screen:"main", addType:"food", apiKey:"", geminiKey:"", provider:"claude", imageFile:null, profile:{age:"",weight:"",gender:"",goal:"",activity:"",notes:""}, coachText:"", coachLoading:false, coachLen:"medium", exerciseGoal:3, coachInstructions:DEFAULT_COACH_INSTRUCTIONS };
 
 const THEMES = {
-  fantasy:{id:"fantasy",name:"Eventyrrike",emoji:"🏰",primary:"#ffd700",secondary:"#a855f7",accent:"#00ff9d",danger:"#ef4444",bg:"#2a1f4a",panel:"#3d2d66dd",border:"#6d4baf",text:"#f3e8ff",subtext:"#9d7aed",hpColor:p=>p>50?"#ef4444":p>20?"#f97316":"#dc2626",hpLabel:"❤️ HP",foodLabel:"🍖 SPIST",exLabel:"⚔️ BRENT",btnFood:{bg:"linear-gradient(135deg,#1e1040,#2d1b69)",border:"#7c3aed",color:"#c4b5fd"},btnEx:{bg:"linear-gradient(135deg,#1a0a00,#3b1500)",border:"#c2410c",color:"#fdba74"},btnLog:{bg:"linear-gradient(135deg,#1a1200,#3a2a00)",border:"#b45309",color:"#fcd34d"}},
-  space:{id:"space",name:"Verdensrommet",emoji:"🚀",primary:"#00cfff",secondary:"#a855f7",accent:"#00ff9d",danger:"#ff4d6d",bg:"#0e1d3d",panel:"#15294add",border:"#1d558f",text:"#e0f0ff",subtext:"#5b9cf6",hpColor:p=>p>50?"#00cfff":p>20?"#a855f7":"#ff4d6d",hpLabel:"⚡ ENERGI",foodLabel:"🍱 SPIST",exLabel:"🔥 BRENT",btnFood:{bg:"linear-gradient(135deg,#020f1f,#0a2545)",border:"#1d4ed8",color:"#93c5fd"},btnEx:{bg:"linear-gradient(135deg,#0f0020,#1e0050)",border:"#7c3aed",color:"#c4b5fd"},btnLog:{bg:"linear-gradient(135deg,#001a0d,#003d1f)",border:"#065f46",color:"#6ee7b7"}},
-  ocean:{id:"ocean",name:"Havdyp",emoji:"🌊",primary:"#06b6d4",secondary:"#0ea5e9",accent:"#f59e0b",danger:"#f43f5e",bg:"#0a3a52",panel:"#0e4a66dd",border:"#1a6e8f",text:"#e0f8ff",subtext:"#38bcd4",hpColor:p=>p>50?"#06b6d4":p>20?"#f59e0b":"#f43f5e",hpLabel:"💧 HP",foodLabel:"🐟 SPIST",exLabel:"🌊 BRENT",btnFood:{bg:"linear-gradient(135deg,#042030,#073a55)",border:"#0e7490",color:"#67e8f9"},btnEx:{bg:"linear-gradient(135deg,#1a0a00,#3b1500)",border:"#d97706",color:"#fcd34d"},btnLog:{bg:"linear-gradient(135deg,#0a1a00,#183000)",border:"#15803d",color:"#86efac"}},
-  viking:{id:"viking",name:"Vikingtid",emoji:"🌋",primary:"#f97316",secondary:"#dc2626",accent:"#fbbf24",danger:"#dc2626",bg:"#3a2010",panel:"#4d2e15dd",border:"#a8481f",text:"#fef3c7",subtext:"#d4720a",hpColor:p=>p>50?"#f97316":p>20?"#fbbf24":"#dc2626",hpLabel:"🍺 MJØD",foodLabel:"🥩 SPIST",exLabel:"⚔️ BRENT",btnFood:{bg:"linear-gradient(135deg,#1a0800,#3d1800)",border:"#c2410c",color:"#fdba74"},btnEx:{bg:"linear-gradient(135deg,#1a0000,#3d0000)",border:"#991b1b",color:"#fca5a5"},btnLog:{bg:"linear-gradient(135deg,#1a1000,#3a2500)",border:"#a16207",color:"#fde68a"}},
-  light:{id:"light",name:"Lyst",emoji:"☀️",primary:"#16a34a",secondary:"#0891b2",accent:"#ea580c",danger:"#dc2626",bg:"#f1f5f9",panel:"#ffffffee",border:"#cbd5e1",text:"#1e293b",subtext:"#64748b",hpColor:p=>p>50?"#16a34a":p>20?"#ea580c":"#dc2626",hpLabel:"❤️ HP",foodLabel:"🍎 SPIST",exLabel:"⚡ BRENT",btnFood:{bg:"linear-gradient(135deg,#dcfce7,#bbf7d0)",border:"#16a34a",color:"#15803d"},btnEx:{bg:"linear-gradient(135deg,#ffedd5,#fed7aa)",border:"#ea580c",color:"#c2410c"},btnLog:{bg:"linear-gradient(135deg,#e0f2fe,#bae6fd)",border:"#0891b2",color:"#0e7490"}}
+  fantasy:{id:"fantasy",name:"Eventyrrike",emoji:"🏰",primary:"#ffd700",secondary:"#a855f7",accent:"#00ff9d",danger:"#ef4444",bg:"#2a1f4a",panel:"#3d2d66dd",border:"#6d4baf",text:"#f3e8ff",subtext:"#9d7aed",hpLabel:"❤️ HP",foodLabel:"🍖 SPIST",exLabel:"⚔️ BRENT",btnFood:{bg:"linear-gradient(135deg,#1e1040,#2d1b69)",border:"#7c3aed",color:"#c4b5fd"},btnEx:{bg:"linear-gradient(135deg,#1a0a00,#3b1500)",border:"#c2410c",color:"#fdba74"},btnLog:{bg:"linear-gradient(135deg,#1a1200,#3a2a00)",border:"#b45309",color:"#fcd34d"}},
+  space:{id:"space",name:"Verdensrommet",emoji:"🚀",primary:"#00cfff",secondary:"#a855f7",accent:"#00ff9d",danger:"#ff4d6d",bg:"#0e1d3d",panel:"#15294add",border:"#1d558f",text:"#e0f0ff",subtext:"#5b9cf6",hpLabel:"⚡ ENERGI",foodLabel:"🍱 SPIST",exLabel:"🔥 BRENT",btnFood:{bg:"linear-gradient(135deg,#020f1f,#0a2545)",border:"#1d4ed8",color:"#93c5fd"},btnEx:{bg:"linear-gradient(135deg,#0f0020,#1e0050)",border:"#7c3aed",color:"#c4b5fd"},btnLog:{bg:"linear-gradient(135deg,#001a0d,#003d1f)",border:"#065f46",color:"#6ee7b7"}},
+  ocean:{id:"ocean",name:"Havdyp",emoji:"🌊",primary:"#06b6d4",secondary:"#0ea5e9",accent:"#f59e0b",danger:"#f43f5e",bg:"#0a3a52",panel:"#0e4a66dd",border:"#1a6e8f",text:"#e0f8ff",subtext:"#38bcd4",hpLabel:"💧 HP",foodLabel:"🐟 SPIST",exLabel:"🌊 BRENT",btnFood:{bg:"linear-gradient(135deg,#042030,#073a55)",border:"#0e7490",color:"#67e8f9"},btnEx:{bg:"linear-gradient(135deg,#1a0a00,#3b1500)",border:"#d97706",color:"#fcd34d"},btnLog:{bg:"linear-gradient(135deg,#0a1a00,#183000)",border:"#15803d",color:"#86efac"}},
+  viking:{id:"viking",name:"Vikingtid",emoji:"🌋",primary:"#f97316",secondary:"#dc2626",accent:"#fbbf24",danger:"#dc2626",bg:"#3a2010",panel:"#4d2e15dd",border:"#a8481f",text:"#fef3c7",subtext:"#d4720a",hpLabel:"🍺 MJØD",foodLabel:"🥩 SPIST",exLabel:"⚔️ BRENT",btnFood:{bg:"linear-gradient(135deg,#1a0800,#3d1800)",border:"#c2410c",color:"#fdba74"},btnEx:{bg:"linear-gradient(135deg,#1a0000,#3d0000)",border:"#991b1b",color:"#fca5a5"},btnLog:{bg:"linear-gradient(135deg,#1a1000,#3a2500)",border:"#a16207",color:"#fde68a"}},
+  light:{id:"light",name:"Lyst",emoji:"☀️",primary:"#16a34a",secondary:"#0891b2",accent:"#ea580c",danger:"#dc2626",bg:"#f1f5f9",panel:"#ffffffee",border:"#cbd5e1",text:"#1e293b",subtext:"#64748b",hpLabel:"❤️ HP",foodLabel:"🍎 SPIST",exLabel:"⚡ BRENT",btnFood:{bg:"linear-gradient(135deg,#dcfce7,#bbf7d0)",border:"#16a34a",color:"#15803d"},btnEx:{bg:"linear-gradient(135deg,#ffedd5,#fed7aa)",border:"#ea580c",color:"#c2410c"},btnLog:{bg:"linear-gradient(135deg,#e0f2fe,#bae6fd)",border:"#0891b2",color:"#0e7490"}}
 };
 
 const QUESTS = [
@@ -477,6 +478,13 @@ function moodValue(remaining,budget){
   }
   const overFrac=Math.min(1,(-remaining/budget)/OVER_BUDGET_SAD_THRESHOLD);
   return -overFrac;
+}
+
+// Same meaning in every theme: green = plenty left, orange = 20% or less left, red = over budget.
+function budgetColor(remaining,budget,themeId){
+  const [ok,low,over]=themeId==="light"?["#15803d","#c2410c","#dc2626"]:["#4ade80","#fb923c","#ff6b6b"];
+  if(remaining<0)return over;
+  return remaining>budget*0.2?ok:low;
 }
 
 function loadAll(){
@@ -821,6 +829,8 @@ function showToast(msg,color){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2500);
 }
 
+// Recolors the profile/coach toggles; assigned in init()
+let restyleToggles=()=>{};
 function applyTheme(th){
   document.body.style.background=th.bg;document.body.style.color=th.text;
   // Theme-aware input colors: light theme uses light inputs, dark themes use dark inputs
@@ -851,6 +861,10 @@ function applyTheme(th){
   const cr=el("btn-coach-refresh");if(cr){cr.style.borderColor=th.secondary;cr.style.color=th.secondary;cr.style.background=th.secondary+"15";}
   const ctx=el("coach-text");if(ctx)ctx.style.color=th.text;
   const ctitle=el("coach-title");if(ctitle)ctitle.style.color=th.primary;
+  const sbi=el("settings-budget");if(sbi){sbi.style.color=isLight?"#15803d":"#ffd700";sbi.style.borderColor=isLight?"#16a34a80":"rgba(255,215,0,0.4)";}
+  setProvider(state.provider);restyleToggles();
+  const svb=el("btn-save-settings");if(svb){svb.style.background=th.btnFood.bg;svb.style.borderColor=th.btnFood.border;svb.style.color=th.btnFood.color;}
+  document.querySelectorAll(".action-bar").forEach(b=>{b.style.borderTopColor=th.border;});
   const sgb=el("btn-settings");if(sgb){sgb.style.borderColor=th.border;sgb.style.color=th.subtext;}
   el("stat-food").style.background=th.panel;el("stat-food").style.borderColor=th.border;el("stat-food-label").style.color=th.subtext;el("stat-food-label").textContent=th.foodLabel;
   el("stat-ex").style.background=th.panel;el("stat-ex").style.borderColor=th.border;el("stat-ex-label").style.color=th.subtext;el("stat-ex-label").textContent=th.exLabel;
@@ -870,7 +884,7 @@ function applyTheme(th){
 function renderMain(){
   const th=resolveTheme(state.themeId),used=getUsed(),burned=getBurned(),remaining=getRemaining();
   const pct=Math.max(0,Math.min(100,(remaining/state.budget)*100));
-  const hpColor=th.hpColor(pct);
+  const hpColor=budgetColor(remaining,state.budget,th.id),isOver=remaining<0;
   // Number of filled carrots (0-5) based on remaining % of budget
   let carrots;
   if(remaining<=0)carrots=0;
@@ -900,7 +914,9 @@ function renderMain(){
   }
   el("stat-food-val").textContent=used;el("stat-food-val").style.color=th.danger;el("stat-food-val").style.textShadow=`0 0 10px ${th.danger}80`;
   el("stat-ex-val").textContent=burned;el("stat-ex-val").style.color=th.accent;el("stat-ex-val").style.textShadow=`0 0 10px ${th.accent}80`;
-  el("remaining-val").textContent=remaining;el("remaining-val").style.color=hpColor;el("remaining-val").style.textShadow=`0 0 28px ${hpColor}`;el("remaining-val").style.animation=remaining<0?"pulse 1s infinite":"none";el("remaining-val").style.fontSize=Math.abs(remaining)>9999?"44px":"64px";
+  el("remaining-label").textContent=isOver?"OVER BUDSJETTET":"GJENSTÅENDE";el("remaining-label").style.color=isOver?hpColor:"";el("remaining-label").style.opacity=isOver?"1":"0.5";
+  el("over-note").style.display=isOver?"block":"none";
+  el("remaining-val").textContent=Math.abs(remaining);el("remaining-val").style.color=hpColor;el("remaining-val").style.textShadow=`0 0 28px ${hpColor}`;el("remaining-val").style.animation=remaining<0?"pulse 1s infinite":"none";el("remaining-val").style.fontSize=Math.abs(remaining)>9999?"44px":"64px";
   el("budget-label").textContent=`AV ${state.budget} KCAL`;
   el("remaining-panel").style.background=remaining<0?`linear-gradient(135deg,${th.danger}15,${th.panel})`:th.panel;
 
@@ -918,7 +934,8 @@ function renderMain(){
   }
 
   const ql=el("quests-list");ql.innerHTML="";
-  QUESTS.forEach(q=>{const done=q.check(state.log,remaining);const d=document.createElement("div");d.style.cssText=`display:flex;align-items:center;gap:14px;padding:14px 16px;border:3px solid ${done?th.accent+"60":th.border+"60"};background:${done?th.accent+"10":"rgba(0,0,0,0.3)"};`;d.innerHTML=`<div style="width:30px;height:30px;flex-shrink:0;border:3px solid ${done?th.accent:"rgba(255,255,255,0.1)"};background:${done?th.accent:"transparent"};display:flex;align-items:center;justify-content:center;font-size:14px;color:${th.bg};box-shadow:${done?`0 0 10px ${th.accent}`:""}">${done?"✓":""}</div><div style="flex:1;font-size:16px;color:${done?th.accent:th.subtext};">${q.icon} ${q.label}</div>`;ql.appendChild(d);});
+  const questLight=th.id==="light",questBg=questLight?"#f8fafc":"rgba(0,0,0,0.3)",questBox=questLight?"#94a3b8":"rgba(255,255,255,0.1)",questText=questLight?"#475569":th.subtext;
+  QUESTS.forEach(q=>{const done=q.check(state.log,remaining);const d=document.createElement("div");d.style.cssText=`display:flex;align-items:center;gap:14px;padding:14px 16px;border:3px solid ${done?th.accent+"60":th.border+"60"};background:${done?th.accent+"10":questBg};`;d.innerHTML=`<div style="width:30px;height:30px;flex-shrink:0;border:3px solid ${done?th.accent:questBox};background:${done?th.accent:"transparent"};display:flex;align-items:center;justify-content:center;font-size:14px;color:${th.bg};box-shadow:${done?`0 0 10px ${th.accent}`:""}">${done?"✓":""}</div><div style="flex:1;font-size:16px;color:${done?th.accent:questText};">${q.icon} ${q.label}</div>`;ql.appendChild(d);});
 
   // (C) Quick-add recent foods
   const qp=el("quickadd-panel"),qlist=el("quickadd-list");
@@ -1108,11 +1125,12 @@ function updateAddConfirmBtn(){
 function setProvider(p){
   state.provider=p;
   const th=resolveTheme(state.themeId);
-  const active={border:"#a855f7",bg:"rgba(168,85,247,0.15)",color:"#c4b5fd"};
-  const inactive={border:"#333",bg:"transparent",color:"#666"};
+  const isLight=th.id==="light";
+  const active={border:"#a855f7",bg:"rgba(168,85,247,0.15)",color:isLight?"#7e22ce":"#c4b5fd"};
+  const inactive={border:th.border,bg:"transparent",color:th.subtext};
   const cp=el("btn-provider-claude"),gp=el("btn-provider-gemini");
   if(p==="claude"){Object.assign(cp.style,{border:`3px solid ${active.border}`,background:active.bg,color:active.color});Object.assign(gp.style,{border:`3px solid ${inactive.border}`,background:inactive.bg,color:inactive.color});el("claude-key-wrap").style.display="block";el("gemini-key-wrap").style.display="none";}
-  else{Object.assign(gp.style,{border:"3px solid #4285f4",background:"rgba(66,133,244,0.15)",color:"#93c5fd"});Object.assign(cp.style,{border:`3px solid ${inactive.border}`,background:inactive.bg,color:inactive.color});el("gemini-key-wrap").style.display="block";el("claude-key-wrap").style.display="none";}
+  else{Object.assign(gp.style,{border:"3px solid #4285f4",background:"rgba(66,133,244,0.15)",color:isLight?"#1d4ed8":"#93c5fd"});Object.assign(cp.style,{border:`3px solid ${inactive.border}`,background:inactive.bg,color:inactive.color});el("gemini-key-wrap").style.display="block";el("claude-key-wrap").style.display="none";}
 }
 
 // Shared Gemini call with automatic fallback. Collects per-model status for diagnostics.
@@ -1437,6 +1455,7 @@ function init(){
     b.addEventListener("click",()=>{state.coachLen=b.dataset.val;styleCoachLen();});
   });
   styleCoachLen();
+  restyleToggles=()=>{styleToggle("gender-toggle","gender-btn","gender");styleToggle("goal-toggle","goal-btn","goal");styleToggle("activity-toggle","activity-btn","activity");styleCoachLen();};
   // Exercise goal stepper
   function renderExGoal(){el("exgoal-val").textContent=`${state.exerciseGoal} ${state.exerciseGoal===1?"dag":"dager"}`;}
   el("exgoal-minus").addEventListener("click",()=>{if(state.exerciseGoal>1){state.exerciseGoal--;renderExGoal();}});
