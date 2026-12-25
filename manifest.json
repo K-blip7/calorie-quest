@@ -1,7 +1,7 @@
 {
   "name": "Calorie Quest",
   "short_name": "Cal Quest",
-  "description": "En spillaktig kaloriteller med RPG-temaer",
+  "description": "En spillaktig kaloriteller med kanin-maskot",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

@@ -1,6 +1,6 @@
 # Calorie Quest 🥕
 
-En spillaktig, RPG-inspirert kaloriteller som gjør kaloriregnskap til noe morsommere enn et regneark. I stedet for tall og lister har du en kanin-maskot hvis humør og "HP" (gulrøtter) reflekterer hvor mye av dagsbudsjettet du har igjen.
+En spillaktig, RPG-inspirert kaloriteller som gjør kaloriregnskap til noe morsommere enn et regneark. I stedet for tall og lister har du en kanin-maskot hvis humør og energi (gulrøtter) reflekterer hvor mye av dagsbudsjettet du har igjen.
 
 ## Åpne appen
 
@@ -10,13 +10,13 @@ Ingen installasjon, konto eller kloning nødvendig — åpne lenken i nettlesere
 
 ## Funksjoner
 
-- **Kanin-følgesvenn**: Maskoten reagerer på fremgangen din i sanntid — humør og "HP"-bar (gulrøtter) endres etter hvor mye av kaloribudsjettet som er igjen, og en liten feiringsanimasjon dukker opp når du logger trening.
+- **Kanin-følgesvenn**: Maskoten reagerer på fremgangen din i sanntid — humør og energimåler (gulrøtter) endres etter hvor mye av kaloribudsjettet som er igjen, og en liten feiringsanimasjon dukker opp når du logger trening.
 - **AI-basert logging**: Ta bilde av maten (eller skriv navnet), så estimerer AI-modellen kalorier automatisk. Støtter både **Claude** (Anthropic) og **Gemini** (Google) — du velger selv og bruker din egen API-nøkkel.
 - **AI-coach**: Får daglige, personlige tilbakemeldinger basert på loggen din, streaks og treningsmål.
 - **Daglige quests**: Enkle mål som "Logg 3 måltider", "Tren én gang" og "Hold budsjettet" — gir en følelse av fremgang utover selve tallene.
 - **Streaks**: Sporer både antall dager på rad innenfor kaloribudsjettet og antall uker treningsmålet er nådd.
 - **Personlig budsjett**: Daglig kaloribudsjett beregnes ut fra alder, kjønn, vekt og aktivitetsnivå.
-- **5 visuelle temaer**: Fantasy, Space, Ocean, Viking og Light.
+- **Lyst og mørkt tema**: Velg selv, eller la Auto følge innstillingen på telefonen.
 - **Fungerer som app (PWA)**: Kan installeres på hjemskjermen på mobil/desktop, fungerer offline for grensesnittet takket være en service worker.
 
 ## Personvern: ingen data sendes til noen server

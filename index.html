@@ -1,4 +1,4 @@
-<!-- Calorie Quest v94 -->
+<!-- Calorie Quest v95 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -54,19 +54,9 @@
     @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
     @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
     @keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
-    @keyframes twinkle{0%,100%{opacity:0.2;transform:scale(1)}50%{opacity:1;transform:scale(1.4)}}
     @keyframes cloudDrift{0%{transform:translateX(-120px)}100%{transform:translateX(110vw)}}
-    @keyframes moonGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
     @keyframes starFall{0%{transform:translateY(-10px);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(100vh);opacity:0}}
     @keyframes nebulaPulse{0%,100%{opacity:0.3}50%{opacity:0.6}}
-    @keyframes bubble{0%{transform:translateY(0) scale(1);opacity:0.6}100%{transform:translateY(-100vh) scale(1.5);opacity:0}}
-    @keyframes wave{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-    @keyframes sway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
-    @keyframes lightRay{0%,100%{opacity:0.05}50%{opacity:0.15}}
-    @keyframes fishSwim{0%{transform:translateX(110vw) scaleX(1)}49%{transform:translateX(-20vw) scaleX(1)}50%{transform:translateX(-20vw) scaleX(-1)}100%{transform:translateX(110vw) scaleX(-1)}}
-    @keyframes flicker{0%,100%{opacity:0.8;transform:scaleX(1)}25%{opacity:1;transform:scaleX(1.05)}75%{opacity:0.7;transform:scaleX(0.95)}}
-    @keyframes ember{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-120px);opacity:0}}
-    @keyframes snowFall{0%{transform:translateY(-10px)}100%{transform:translateY(100vh) translateX(30px)}}
     .hero-wrap{animation:float 3.5s ease-in-out infinite;}
     @keyframes spin{to{transform:rotate(360deg)}}
     @keyframes analyzePulse{0%,100%{opacity:1}50%{opacity:0.5}}
@@ -304,7 +294,8 @@
         <!-- 2. Theme -->
         <div id="theme-card" class="panel" style="padding:20px;border:3px solid;">
           <div style="font-size:16px;letter-spacing:1px;margin-bottom:16px;opacity:0.5;">🎨 VELG TEMA</div>
-          <div id="theme-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+          <div id="theme-list" style="display:flex;gap:8px;"></div>
+          <div style="font-size:13px;opacity:0.6;margin-top:10px;">Auto følger innstillingen på telefonen.</div>
         </div>
         <!-- 3. API -->
         <div id="api-card" class="panel" style="padding:20px;border:3px solid;">
@@ -332,7 +323,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v94</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v95</div>
       </div>
       <div class="action-bar" style="padding:12px;border-top:2px solid;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;border:2px solid;letter-spacing:1px;">LAGRE</button>
@@ -377,11 +368,8 @@ Vær ærlig og direkte, men ALDRI skambelagt – ikke kall mat "syndig" eller "d
 let state = { themeId:"auto", budget:2000, log:[], screen:"main", addType:"food", apiKey:"", geminiKey:"", provider:"claude", imageFile:null, profile:{age:"",weight:"",gender:"",goal:"",activity:"",notes:""}, coachText:"", coachLoading:false, coachLen:"medium", exerciseGoal:3, coachInstructions:DEFAULT_COACH_INSTRUCTIONS };
 
 const THEMES = {
-  fantasy:{id:"fantasy",name:"Eventyrrike",emoji:"🏰",primary:"#ffd700",secondary:"#a855f7",accent:"#00ff9d",danger:"#ef4444",bg:"#2a1f4a",panel:"#3d2d66dd",border:"#6d4baf",text:"#f3e8ff",subtext:"#9d7aed",hpLabel:"❤️ HP",foodLabel:"🍖 SPIST",exLabel:"⚔️ BRENT",btnFood:{bg:"linear-gradient(135deg,#1e1040,#2d1b69)",border:"#7c3aed",color:"#c4b5fd"},btnEx:{bg:"linear-gradient(135deg,#1a0a00,#3b1500)",border:"#c2410c",color:"#fdba74"},btnLog:{bg:"linear-gradient(135deg,#1a1200,#3a2a00)",border:"#b45309",color:"#fcd34d"}},
-  space:{id:"space",name:"Verdensrommet",emoji:"🚀",primary:"#00cfff",secondary:"#a855f7",accent:"#00ff9d",danger:"#ff4d6d",bg:"#0e1d3d",panel:"#15294add",border:"#1d558f",text:"#e0f0ff",subtext:"#5b9cf6",hpLabel:"⚡ ENERGI",foodLabel:"🍱 SPIST",exLabel:"🔥 BRENT",btnFood:{bg:"linear-gradient(135deg,#020f1f,#0a2545)",border:"#1d4ed8",color:"#93c5fd"},btnEx:{bg:"linear-gradient(135deg,#0f0020,#1e0050)",border:"#7c3aed",color:"#c4b5fd"},btnLog:{bg:"linear-gradient(135deg,#001a0d,#003d1f)",border:"#065f46",color:"#6ee7b7"}},
-  ocean:{id:"ocean",name:"Havdyp",emoji:"🌊",primary:"#06b6d4",secondary:"#0ea5e9",accent:"#f59e0b",danger:"#f43f5e",bg:"#0a3a52",panel:"#0e4a66dd",border:"#1a6e8f",text:"#e0f8ff",subtext:"#38bcd4",hpLabel:"💧 HP",foodLabel:"🐟 SPIST",exLabel:"🌊 BRENT",btnFood:{bg:"linear-gradient(135deg,#042030,#073a55)",border:"#0e7490",color:"#67e8f9"},btnEx:{bg:"linear-gradient(135deg,#1a0a00,#3b1500)",border:"#d97706",color:"#fcd34d"},btnLog:{bg:"linear-gradient(135deg,#0a1a00,#183000)",border:"#15803d",color:"#86efac"}},
-  viking:{id:"viking",name:"Vikingtid",emoji:"🌋",primary:"#f97316",secondary:"#dc2626",accent:"#fbbf24",danger:"#dc2626",bg:"#3a2010",panel:"#4d2e15dd",border:"#a8481f",text:"#fef3c7",subtext:"#d4720a",hpLabel:"🍺 MJØD",foodLabel:"🥩 SPIST",exLabel:"⚔️ BRENT",btnFood:{bg:"linear-gradient(135deg,#1a0800,#3d1800)",border:"#c2410c",color:"#fdba74"},btnEx:{bg:"linear-gradient(135deg,#1a0000,#3d0000)",border:"#991b1b",color:"#fca5a5"},btnLog:{bg:"linear-gradient(135deg,#1a1000,#3a2500)",border:"#a16207",color:"#fde68a"}},
-  light:{id:"light",name:"Lyst",emoji:"☀️",primary:"#16a34a",secondary:"#0891b2",accent:"#ea580c",danger:"#dc2626",bg:"#f1f5f9",panel:"#ffffffee",border:"#cbd5e1",text:"#1e293b",subtext:"#64748b",hpLabel:"❤️ HP",foodLabel:"🍎 SPIST",exLabel:"⚡ BRENT",btnFood:{bg:"linear-gradient(135deg,#dcfce7,#bbf7d0)",border:"#16a34a",color:"#15803d"},btnEx:{bg:"linear-gradient(135deg,#ffedd5,#fed7aa)",border:"#ea580c",color:"#c2410c"},btnLog:{bg:"linear-gradient(135deg,#e0f2fe,#bae6fd)",border:"#0891b2",color:"#0e7490"}}
+  dark:{id:"dark",name:"Mørkt",emoji:"🌙",primary:"#00cfff",secondary:"#a855f7",accent:"#00ff9d",danger:"#ff4d6d",bg:"#0e1d3d",panel:"#15294add",border:"#1d558f",text:"#e0f0ff",subtext:"#5b9cf6",hpLabel:"⚡ ENERGI",foodLabel:"🍱 SPIST",exLabel:"🔥 BRENT",btnFood:{bg:"linear-gradient(135deg,#020f1f,#0a2545)",border:"#1d4ed8",color:"#93c5fd"},btnEx:{bg:"linear-gradient(135deg,#0f0020,#1e0050)",border:"#7c3aed",color:"#c4b5fd"},btnLog:{bg:"linear-gradient(135deg,#001a0d,#003d1f)",border:"#065f46",color:"#6ee7b7"}},
+  light:{id:"light",name:"Lyst",emoji:"☀️",primary:"#16a34a",secondary:"#0891b2",accent:"#ea580c",danger:"#dc2626",bg:"#f1f5f9",panel:"#ffffffee",border:"#cbd5e1",text:"#1e293b",subtext:"#64748b",hpLabel:"⚡ ENERGI",foodLabel:"🍎 SPIST",exLabel:"⚡ BRENT",btnFood:{bg:"linear-gradient(135deg,#dcfce7,#bbf7d0)",border:"#16a34a",color:"#15803d"},btnEx:{bg:"linear-gradient(135deg,#ffedd5,#fed7aa)",border:"#ea580c",color:"#c2410c"},btnLog:{bg:"linear-gradient(135deg,#e0f2fe,#bae6fd)",border:"#0891b2",color:"#0e7490"}}
 };
 
 const QUESTS = [
@@ -489,6 +477,8 @@ function budgetColor(remaining,budget,themeId){
 
 function loadAll(){
   state.themeId=load("cq_theme","auto");
+  // Themes removed in v95 (fantasy, space, ocean, viking) were all dark
+  if(state.themeId!=="auto"&&!THEMES[state.themeId])state.themeId="dark";
   state.budget=load("cq_budget",2000);
   state.apiKey=load("cq_apikey","");
   state.geminiKey=load("cq_geminikey","");
@@ -644,9 +634,9 @@ function getWeekProgress(){
 function resolveTheme(id){
   if(id==="auto"){
     const darkPref=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
-    return darkPref?THEMES.space:THEMES.light;
+    return darkPref?THEMES.dark:THEMES.light;
   }
-  return THEMES[id]||THEMES.fantasy;
+  return THEMES[id]||THEMES.dark;
 }
 
 function buildLightBg(){
@@ -661,40 +651,13 @@ function buildLightBg(){
   for(let i=0;i<3;i++) h+=`<div style="position:absolute;top:${15+i*22}%;width:${90+i*25}px;height:${24+i*6}px;border-radius:20px;background:rgba(255,255,255,0.6);animation:cloudDrift ${22+i*8}s ${i*5}s linear infinite;"></div>`;
   return h;
 }
-function buildFantasyBg(){
-  let h=`<div style="position:absolute;inset:0;background:linear-gradient(180deg,#2a1f4a 0%,#382862 40%,#241a44 100%);"></div>`;
-  h+=`<div style="position:absolute;top:30px;right:40px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,#fffde0 60%,#ffd700 100%);box-shadow:0 0 30px #ffd70080;animation:moonGlow 4s ease-in-out infinite;"></div>`;
-  for(let i=0;i<40;i++) h+=`<div style="position:absolute;left:${(i*37+13)%100}%;top:${(i*23+7)%70}%;width:${i%5===0?3:2}px;height:${i%5===0?3:2}px;border-radius:50%;background:#fff;animation:twinkle ${1.5+i%3}s ${i*0.2}s ease-in-out infinite;"></div>`;
-  for(let i=0;i<3;i++) h+=`<div style="position:absolute;top:${20+i*15}%;width:${80+i*20}px;height:${20+i*8}px;border-radius:20px;background:rgba(100,60,180,0.15);animation:cloudDrift ${18+i*7}s ${i*5}s linear infinite;"></div>`;
-  h+=`<svg style="position:absolute;bottom:0;left:0;right:0;width:100%;height:100px;" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 100 L0 60 L20 60 L20 40 L30 40 L30 60 L60 60 L60 30 L70 30 L70 10 L80 10 L80 30 L90 30 L90 60 L120 60 L120 40 L130 40 L130 60 L160 60 L160 100 Z" fill="#0d0520" opacity="0.9"/><path d="M240 100 L240 70 L260 70 L260 50 L270 50 L270 30 L280 30 L280 50 L290 50 L290 70 L320 70 L320 55 L330 55 L330 70 L400 70 L400 100 Z" fill="#0d0520" opacity="0.8"/></svg>`;
-  return h;
-}
-function buildSpaceBg(){
+function buildDarkBg(){
   let h=`<div style="position:absolute;inset:0;background:linear-gradient(180deg,#0e1d3d,#13284a,#0c1830);"></div>`;
   h+=`<div style="position:absolute;top:10%;left:10%;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(168,85,247,0.15),transparent 70%);animation:nebulaPulse 6s ease-in-out infinite;"></div>`;
   h+=`<div style="position:absolute;top:30%;right:5%;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(0,207,255,0.1),transparent 70%);animation:nebulaPulse 8s 2s ease-in-out infinite;"></div>`;
   h+=`<div style="position:absolute;top:20px;left:30px;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#1d4ed8,#0a0a3a);box-shadow:0 0 20px rgba(29,78,216,0.5);"><div style="position:absolute;top:40%;left:-10px;right:-10px;height:8px;border-radius:50%;border:3px solid rgba(0,207,255,0.4);transform:rotate(-15deg);"></div></div>`;
   for(let i=0;i<50;i++) h+=`<div style="position:absolute;left:${(i*41+7)%100}%;width:2px;height:${i%8===0?12:2}px;background:${i%8===0?"rgba(255,255,255,0.6)":"#fff"};animation:starFall ${8+i%6}s ${i*0.3}s linear infinite;opacity:${0.7+(i%3)*0.1};"></div>`;
   h+=`<div style="position:absolute;inset:0;background-image:linear-gradient(rgba(0,207,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,207,255,0.03) 1px,transparent 1px);background-size:40px 40px;"></div>`;
-  return h;
-}
-function buildOceanBg(){
-  let h=`<div style="position:absolute;inset:0;background:linear-gradient(180deg,#0a3a52,#0e4a66,#0a3550,#082838);"></div>`;
-  for(let i=0;i<4;i++) h+=`<div style="position:absolute;top:0;left:${15+i*22}%;width:${30+i*10}px;height:60%;background:linear-gradient(180deg,rgba(6,182,212,0.2),transparent);transform:rotate(${-10+i*7}deg);transform-origin:top center;animation:lightRay ${3+i}s ${i*0.5}s ease-in-out infinite;"></div>`;
-  for(let i=0;i<18;i++) h+=`<div style="position:absolute;bottom:${-10-i*5}%;left:${(i*19+5)%95}%;width:${6+i%4*4}px;height:${6+i%4*4}px;border-radius:50%;border:1.5px solid rgba(6,182,212,0.5);animation:bubble ${6+i%5*2}s ${i*0.8}s linear infinite;"></div>`;
-  for(let i=0;i<5;i++) h+=`<div style="position:absolute;bottom:0;left:${5+i*22}%;width:12px;height:${50+i%3*20}px;background:linear-gradient(180deg,rgba(5,150,105,0),rgba(5,150,105,0.7));border-radius:50% 50% 0 0;transform-origin:bottom center;animation:sway ${2.5+i*0.4}s ${i*0.3}s ease-in-out infinite;"></div>`;
-  h+=`<div style="position:absolute;top:0;left:0;right:0;height:20px;overflow:hidden;"><div style="display:flex;animation:wave 6s linear infinite;width:200%;"><svg viewBox="0 0 400 20" width="50%" height="20" preserveAspectRatio="none"><path d="M0 10 Q50 0 100 10 Q150 20 200 10 Q250 0 300 10 Q350 20 400 10 L400 0 L0 0Z" fill="rgba(6,182,212,0.3)"/></svg><svg viewBox="0 0 400 20" width="50%" height="20" preserveAspectRatio="none"><path d="M0 10 Q50 0 100 10 Q150 20 200 10 Q250 0 300 10 Q350 20 400 10 L400 0 L0 0Z" fill="rgba(6,182,212,0.3)"/></svg></div></div>`;
-  h+=`<div style="position:absolute;top:35%;font-size:24px;animation:fishSwim 20s linear infinite;opacity:0.3;">🐠</div>`;
-  h+=`<div style="position:absolute;top:55%;font-size:18px;animation:fishSwim 30s 10s linear infinite;opacity:0.25;">🐟</div>`;
-  return h;
-}
-function buildVikingBg(){
-  let h=`<div style="position:absolute;inset:0;background:linear-gradient(180deg,#3a2010,#4a2a15,#301a0c);"></div>`;
-  h+=`<div style="position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,rgba(80,40,0,0.08) 0px,rgba(80,40,0,0.08) 1px,transparent 1px,transparent 40px),repeating-linear-gradient(90deg,rgba(80,40,0,0.08) 0px,rgba(80,40,0,0.08) 1px,transparent 1px,transparent 60px);"></div>`;
-  for(let i=0;i<3;i++){h+=`<div style="position:absolute;bottom:0;left:${2+i*4}%;width:18px;height:${60+i*20}px;background:linear-gradient(180deg,transparent,rgba(249,115,22,0.${4+i}),rgba(220,38,38,0.6));border-radius:50% 50% 0 0;animation:flicker ${0.8+i*0.3}s ${i*0.2}s ease-in-out infinite;transform-origin:bottom center;"></div>`;h+=`<div style="position:absolute;bottom:0;right:${2+i*4}%;width:18px;height:${60+i*20}px;background:linear-gradient(180deg,transparent,rgba(249,115,22,0.${4+i}),rgba(220,38,38,0.6));border-radius:50% 50% 0 0;animation:flicker ${0.9+i*0.25}s ${i*0.15+0.1}s ease-in-out infinite;transform-origin:bottom center;"></div>`;}
-  for(let i=0;i<20;i++) h+=`<div style="position:absolute;bottom:${i*3}%;left:${(i*17+3)%95}%;width:3px;height:3px;border-radius:50%;background:${i%2?"#f97316":"#fbbf24"};animation:ember ${2+i%3}s ${i*0.4}s ease-out infinite;opacity:0;"></div>`;
-  for(let i=0;i<15;i++) h+=`<div style="position:absolute;left:${(i*23+5)%100}%;top:-10px;color:rgba(255,255,255,0.4);font-size:${10+i%3*4}px;animation:snowFall ${8+i%4*3}s ${i*0.6}s linear infinite;">❄</div>`;
-  h+=`<div style="position:absolute;top:15%;left:12px;font-size:28px;color:rgba(251,191,36,0.12);font-family:serif;">ᚱ</div><div style="position:absolute;top:40%;right:12px;font-size:28px;color:rgba(251,191,36,0.12);font-family:serif;">ᚦ</div>`;
   return h;
 }
 
@@ -847,7 +810,7 @@ function applyTheme(th){
   ["btn-pick-camera","btn-pick-img"].forEach(id=>{const b=el(id);if(b){b.style.background=dashBg;b.style.borderColor=inpBorder;b.style.color=th.subtext;}});
   const ri=el("btn-remove-img");if(ri)ri.style.background=inpBg;
   const tt=el("type-toggle");if(tt)tt.style.borderColor=inpBorder;
-  const bgs={fantasy:buildFantasyBg,space:buildSpaceBg,ocean:buildOceanBg,viking:buildVikingBg,light:buildLightBg};
+  const bgs={dark:buildDarkBg,light:buildLightBg};
   el("bg").innerHTML=bgs[th.id]();
   el("hero-panel").style.background=th.panel;el("hero-panel").style.borderColor=th.border;
   const sr=el("streak-row");if(sr)sr.style.borderTopColor=th.border;
@@ -1037,22 +1000,11 @@ function renderLog(){
 
 function renderThemePicker(){
   const th=resolveTheme(state.themeId),list=el("theme-list");list.innerHTML="";
-  // Build list: Auto first, then Light, then the dark themes
-  const autoCard={id:"auto",name:"Auto (følg telefon)",emoji:"📱",isAuto:true};
-  const order=["light","fantasy","space","ocean","viking"];
-  const cards=[autoCard, ...order.map(id=>THEMES[id]).filter(Boolean)];
-  cards.forEach(t=>{
+  [{id:"auto",name:"Auto",emoji:"📱"},THEMES.light,THEMES.dark].forEach(t=>{
     const active=t.id===state.themeId;
-    const btn=document.createElement("button");btn.className="btn";
-    if(t.isAuto){
-      // Auto card: show a half-light/half-dark swatch and follow-OS label
-      const resolved=resolveTheme("auto");
-      btn.style.cssText=`padding:18px 16px;display:flex;align-items:center;gap:16px;background:${active?th.primary+"18":"rgba(128,128,128,0.12)"};border:3px solid ${active?th.primary:th.border};color:${active?th.primary:th.text};box-shadow:${active?`0 0 16px ${th.primary}40`:""};width:100%;text-align:left;`;
-      btn.innerHTML=`<div style="width:50px;height:50px;flex-shrink:0;background:linear-gradient(135deg,#f1f5f9 50%,#0e1d3d 50%);border:2px solid ${th.border};display:flex;align-items:center;justify-content:center;font-size:26px;">📱</div><div style="flex:1;"><div style="font-size:16px;color:${active?th.primary:th.text};margin-bottom:6px;font-weight:700;">${t.name}</div><div style="font-size:13px;opacity:0.6;">Nå: ${resolved.emoji} ${resolved.name}</div></div>${active?"<div style='font-size:18px;'>✓</div>":""}`;
-    } else {
-      btn.style.cssText=`padding:18px 16px;display:flex;align-items:center;gap:16px;background:${active?t.primary+"18":"rgba(128,128,128,0.12)"};border:3px solid ${active?t.primary:t.border};color:${active?t.primary:th.text};box-shadow:${active?`0 0 16px ${t.primary}40`:""};width:100%;text-align:left;`;
-      btn.innerHTML=`<div style="width:50px;height:50px;flex-shrink:0;background:${t.bg};border:2px solid ${t.border};display:flex;align-items:center;justify-content:center;font-size:26px;">${t.emoji}</div><div style="flex:1;"><div style="font-size:16px;color:${active?t.primary:th.text};margin-bottom:6px;font-weight:700;">${t.name}</div><div style="display:flex;gap:6px;">${[t.primary,t.secondary,t.accent,t.danger].map(c=>`<div style="width:14px;height:14px;border-radius:50%;background:${c};box-shadow:0 0 4px ${c};"></div>`).join("")}</div></div>${active?"<div style='font-size:18px;'>✓</div>":""}`;
-    }
+    const btn=document.createElement("button");btn.className="btn";btn.dataset.theme=t.id;
+    btn.style.cssText=`flex:1;padding:12px 4px;font-size:14px;border:2px solid ${active?th.primary:th.border};background:${active?th.primary+"22":"transparent"};color:${active?th.primary:th.subtext};`;
+    btn.innerHTML=`<div style="font-size:20px;margin-bottom:4px;">${t.emoji}</div>${t.name}`;
     btn.addEventListener("click",()=>{state.themeId=t.id;applyTheme(resolveTheme(t.id));renderMain();renderThemePicker();renderLog();});
     list.appendChild(btn);
   });
@@ -1165,9 +1117,9 @@ async function geminiCall(key,contents,genConfig,models){
   throw new Error("Alle modeller feilet: "+attempts.join(" | "));
 }
 
-async function claudeCall(key,content){
+async function claudeCall(key,content,model="claude-sonnet-5-6"){
   // max_tokens must also cover the model's thinking, which can't be turned off
-  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-5-6",max_tokens:4096,output_config:{effort:"low"},messages:[{role:"user",content}]})});
+  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model,max_tokens:4096,output_config:{effort:"low"},messages:[{role:"user",content}]})});
   if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e?.error?.message||`HTTP ${res.status}`);}
   const data=await res.json();
   if(data.stop_reason==="refusal")throw new Error("Claude avslo forespørselen");
@@ -1182,7 +1134,7 @@ async function callAI(promptText){
   const key=state.provider==="claude"?state.apiKey:state.geminiKey;
   if(!key) throw new Error("Mangler API-nøkkel");
   if(state.provider==="claude"){
-    return await claudeCall(key,[{type:"text",text:promptText}]);
+    return await claudeCall(key,[{type:"text",text:promptText}],"claude-haiku-5-5");
   } else {
     const data=await geminiCall(key,[{role:"user",parts:[{text:promptText}]}],{maxOutputTokens:4000},["gemini-3.5-flash-lite","gemini-helium","gemini-3.6-flash"]);
     if(!data.candidates?.length)throw new Error("Tomt svar");
