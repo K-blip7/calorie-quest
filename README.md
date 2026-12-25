@@ -25,6 +25,7 @@ Calorie Quest har **ingen backend og ingen server vi kontrollerer**. Appen er re
 
 - **Lagres kun lokalt** i nettleserens `localStorage` på din enhet: profil (alder, vekt, notater), matlogg, historikk/streaks, valgt tema og API-nøkkelen din. Ingenting av dette forlater enheten din eller sendes til oss — det finnes ingen database å sende det til.
 - **Sendes direkte til AI-leverandøren, ikke via oss**: Når du analyserer et bilde eller en tekst, sendes forespørselen direkte fra nettleseren din til Anthropic sin eller Googles API, med din egen API-nøkkel. Ingen mellomliggende server ser eller lagrer dataene dine.
+- **Gratisnivået til Gemini**: Bruker du Gemini gratis, kan Google bruke det du sender (matbilder, tekst og profilopplysninger som vekt) til å forbedre produktene sine.
 - Sletter du nettleserdataene (eller trykker "Slett all logg og statistikk" i innstillinger), er informasjonen borte for godt — det finnes ingen sky-backup å hente den fra.
 
 ## Skaffe og sette inn API-nøkkel
@@ -47,7 +48,7 @@ Merk: Anthropic krever at det legges inn betalingskort/forhåndsbetalt kreditt p
 3. Kopiér nøkkelen (starter med `AIza...`).
 4. Åpne Calorie Quest → tannhjul-ikonet → under **AI-leverandør**, velg **Gemini** → lim inn nøkkelen i feltet → trykk **Lagre**.
 
-Google AI Studio har en gratis kvote, så dette er det enkleste alternativet å komme i gang med.
+Google AI Studio har en gratis kvote, så dette er det enkleste alternativet å komme i gang med. Merk at Google kan bruke data fra gratisnivået til å forbedre produktene sine (se [Personvern](#personvern-ingen-data-sendes-til-noen-server)).
 
 ## Installer som app på mobilen
 

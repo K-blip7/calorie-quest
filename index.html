@@ -1,4 +1,4 @@
-<!-- Calorie Quest v92 -->
+<!-- Calorie Quest v93 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -331,7 +331,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v92</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v93</div>
       </div>
       <div style="padding:12px;border-top:2px solid #1a1a3a;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;color:#ccc;background:rgba(255,255,255,0.06);border:2px solid #333;letter-spacing:1px;">LAGRE</button>
@@ -1118,15 +1118,12 @@ function setProvider(p){
 // Shared Gemini call with automatic fallback. Collects per-model status for diagnostics.
 // Pass `models` to control the order tried (cheapest-first vs best-first).
 async function geminiCall(key,contents,genConfig,models){
-  models=models||["gemini-3.5-flash","gemini-3.6-flash","gemini-3.1-flash-lite"];
+  models=models||["gemini-helium","gemini-3.5-flash-lite","gemini-3.6-flash"];
   const attempts=[];
   for(const model of models){
     const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
-    // Gemini 3.6+ rejects the older sampling parameters (temperature/top_p/top_k)
-    let cfg=genConfig;
-    if(/^gemini-3\.6/.test(model)&&cfg){
-      cfg={...cfg};delete cfg.temperature;delete cfg.topP;delete cfg.topK;
-    }
+    // Thinking counts toward maxOutputTokens, so keep it low. Sampling parameters (temperature etc.) are deprecated.
+    const cfg={...genConfig,thinkingConfig:{thinkingLevel:"low"}};
     let res;
     try{ res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents,generationConfig:cfg})}); }
     catch(fetchErr){ throw new Error("Nettverksfeil – sjekk internettforbindelsen"); }
@@ -1150,17 +1147,26 @@ async function geminiCall(key,contents,genConfig,models){
   throw new Error("Alle modeller feilet: "+attempts.join(" | "));
 }
 
+async function claudeCall(key,content){
+  // max_tokens must also cover the model's thinking, which can't be turned off
+  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-5-6",max_tokens:4096,output_config:{effort:"low"},messages:[{role:"user",content}]})});
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e?.error?.message||`HTTP ${res.status}`);}
+  const data=await res.json();
+  if(data.stop_reason==="refusal")throw new Error("Claude avslo forespørselen");
+  if(data.stop_reason==="max_tokens")throw new Error("Svaret ble for langt");
+  const txt=(data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("").trim();
+  if(!txt)throw new Error("Tomt svar fra Claude");
+  return txt;
+}
+
 async function callAI(promptText){
   // Shared text-only AI call, returns raw text or throws
   const key=state.provider==="claude"?state.apiKey:state.geminiKey;
   if(!key) throw new Error("Mangler API-nøkkel");
   if(state.provider==="claude"){
-    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:900,messages:[{role:"user",content:[{type:"text",text:promptText}]}]})});
-    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e?.error?.message||`HTTP ${res.status}`);}
-    const data=await res.json();
-    return data.content.map(b=>b.text||"").join("").trim();
+    return await claudeCall(key,[{type:"text",text:promptText}]);
   } else {
-    const data=await geminiCall(key,[{role:"user",parts:[{text:promptText}]}],{maxOutputTokens:4000,temperature:0.7},["gemini-3.1-flash-lite","gemini-3.5-flash","gemini-3.6-flash"]);
+    const data=await geminiCall(key,[{role:"user",parts:[{text:promptText}]}],{maxOutputTokens:4000},["gemini-3.5-flash-lite","gemini-helium","gemini-3.6-flash"]);
     if(!data.candidates?.length)throw new Error("Tomt svar");
     const cand=data.candidates[0];
     const txt=(cand.content?.parts?.filter(p=>!p.thought).map(p=>p.text||"").join("")||"").trim();
@@ -1318,11 +1324,7 @@ ${state.profile.weight?`Brukeren veier ${state.profile.weight} kg. `:""}Svar med
       const content=[];
       if(state.imageFile){const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.onerror=rej;r.readAsDataURL(state.imageFile);});content.push({type:"image",source:{type:"base64",media_type:state.imageFile.type,data:b64}});}
       content.push({type:"text",text:prompt});
-      const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:200,messages:[{role:"user",content}]})});
-      if(!res.ok){const err=await res.json().catch(()=>({}));throw new Error(err?.error?.message||`HTTP ${res.status}`);}
-      const data=await res.json();
-      if(data.error){throw new Error(data.error.message);}
-      const txt=data.content.map(b=>b.text||"").join("").trim();
+      const txt=await claudeCall(key,content);
       const match=txt.match(/\{[\s\S]*\}/);
       parsed=JSON.parse(match?match[0]:txt);
     } else {
@@ -1335,7 +1337,7 @@ ${state.profile.weight?`Brukeren veier ${state.profile.weight} kg. `:""}Svar med
       parts.push({text:prompt});
       let data;
       try{
-        data=await geminiCall(key,[{role:"user",parts}],{maxOutputTokens:3000,temperature:0.1},["gemini-3.5-flash","gemini-3.6-flash","gemini-3.1-flash-lite"]);
+        data=await geminiCall(key,[{role:"user",parts}],{maxOutputTokens:3000},["gemini-helium","gemini-3.5-flash-lite","gemini-3.6-flash"]);
       }catch(gErr){
         const eb=el("error-box");
         eb.style.display="block";
