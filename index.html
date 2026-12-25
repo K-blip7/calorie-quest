@@ -1,4 +1,4 @@
-<!-- Calorie Quest v95 -->
+<!-- Calorie Quest v96 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -176,6 +176,7 @@
         <div>
           <div style="font-size:16px;letter-spacing:1px;margin-bottom:10px;opacity:0.5;">KALORIER (KCAL)</div>
           <input id="add-cal" type="text" inputmode="numeric" placeholder="0" style="font-size:48px;text-align:center;padding:20px 12px;letter-spacing:2px;font-weight:700;"/>
+          <div id="ai-note" style="display:none;font-size:15px;line-height:1.5;margin-top:10px;"></div>
         </div>
         <div id="ai-panel" class="panel" style="padding:16px;border:3px solid;border-radius:2px;">
           <div style="font-size:16px;font-weight:700;margin-bottom:12px;letter-spacing:1px;">🤖 FYLL INN MED AI</div>
@@ -190,7 +191,7 @@
             <input id="file-input-camera" type="file" accept="image/*" capture="environment" style="display:none;width:auto;border:none;padding:0;background:none;"/>
           </div>
           <button class="btn" id="btn-analyze" style="width:100%;padding:16px;font-size:15px;border:3px solid;opacity:0.4;">🤖 ANALYSER</button>
-          <div style="font-size:13px;margin-top:10px;opacity:0.4;letter-spacing:1px;">Skriv navn og/eller last opp bilde — AI fyller inn kalorier</div>
+          <div style="font-size:13px;margin-top:10px;opacity:0.4;letter-spacing:1px;">Skriv navn og/eller last opp bilde — AI finner ut om det er mat eller trening</div>
         </div>
         <!-- Error display -->
         <div id="error-box" style="display:none;padding:14px;border:2px solid #ef4444;background:rgba(239,68,68,0.1);color:#fca5a5;font-size:13px;line-height:1.6;word-break:break-word;border-radius:2px;"></div>
@@ -323,7 +324,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v95</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v96</div>
       </div>
       <div class="action-bar" style="padding:12px;border-top:2px solid;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;border:2px solid;letter-spacing:1px;">LAGRE</button>
@@ -1044,6 +1045,7 @@ function resetAddScreen(){
 
 function switchAddType(type){
   state.addType=type;
+  setAiNote("");
   const th=resolveTheme(state.themeId);
   const foodActive=type==="food";
   const fBtn=el("tog-food"),eBtn=el("tog-ex");
@@ -1269,6 +1271,44 @@ function showOrGenerateCoach(){
   }
 }
 
+function buildAnalyzePrompt(name,hasImage){
+  const weight=state.profile.weight;
+  return `Du hjelper en kaloriteller-app med å registrere enten mat eller trening. Jobb stegvis (internt, ikke i svaret).
+
+1. AVGJØR TYPE ut fra ${hasImage?"bildet og eventuell tekst":"teksten"}:
+- "exercise": treningsklokke, skjermbilde fra en treningsapp (f.eks. Garmin Connect, Strava, Apple Helse), tredemølle/apparat, eller en beskrevet aktivitet.
+- "food": mat, drikke, matemballasje, næringsinnhold, meny, eller en beskrevet matvare.
+- "unknown": verken mat eller trening.
+Brukeren har valgt "${state.addType}" i appen. Bruk det bare hvis innholdet er tvetydig.
+
+2. HVIS TRENING:
+- Vises kalorier på en skjerm, les av tallet nøyaktig. Ikke anslå.
+- Vises både aktive og totale kalorier, bruk de AKTIVE. Vises bare ett tall for en treningsøkt, bruk det.
+- Viser bildet en oppsummering for HELE DAGEN (ikke én økt), sett "day_total" til true og bruk dagens aktive kalorier. Vises bare totalen inkludert hvile, sett "calories" til null.
+- Vises ingen kalorier, anslå moderat ut fra aktivitet, varighet og distanse for en person på ${weight||"ca. 75"} kg.
+
+3. HVIS MAT:
+- Identifiser matvarene og mengden som FAKTISK vises eller beskrives. Tell enheter hvis mulig, og bruk tallerken, bestikk eller emballasje som holdepunkt. KUN hvis mengden er helt uklar: anta én normal porsjon.
+- Beregn kalorier for den mengden, verken for høyt eller for lavt.
+
+Svar med KUN et JSON-objekt, ingen forklaring, ingen markdown. Format: {"type":"food"|"exercise"|"unknown","name":"<kort norsk navn>","calories":<heltall eller null>,"day_total":<true|false>}.
+${name?`Tekst fra brukeren: ${name}`:"Brukeren har ikke skrevet noe tekst."}`;
+}
+
+// Reads the AI's JSON answer; falls back to picking out fields if the JSON is damaged.
+function parseAnalysis(raw){
+  const start=raw.indexOf("{"),end=raw.lastIndexOf("}");
+  if(start!==-1&&end>start){
+    try{const p=JSON.parse(raw.slice(start,end+1));if(p&&p.calories!==undefined)return p;}catch{}
+  }
+  const cal=raw.match(/"calories"\s*:\s*(\d+)/);
+  if(!cal)return null;
+  const name=raw.match(/"name"\s*:\s*"([^"]+)"/),type=raw.match(/"type"\s*:\s*"(\w+)"/);
+  return {name:name?name[1]:"",calories:parseInt(cal[1]),type:type?type[1]:undefined,day_total:/"day_total"\s*:\s*true/.test(raw)};
+}
+
+function setAiNote(text){const n=el("ai-note");n.textContent=text;n.style.display=text?"block":"none";}
+
 async function analyzeWithAI(){
   const name=el("add-name").value;if(!name&&!state.imageFile)return;
   const key=state.provider==="claude"?state.apiKey:state.geminiKey;
@@ -1280,14 +1320,9 @@ async function analyzeWithAI(){
   ab.style.pointerEvents="none";
   el("btn-pick-img").style.opacity="0.4";el("btn-pick-camera").style.opacity="0.4";
   const eb=el("error-box");if(eb){eb.style.display="none";eb.textContent="";}
+  setAiNote("");
   try{
-    const prompt=state.addType==="food"
-      ?`Du er en ernæringsekspert som estimerer kalorier. Gjør dette stegvis (internt, ikke i svaret):
-1. Identifiser matvarene${state.imageFile?" i bildet":""} og hovedingrediensene.
-2. Estimer mengden som FAKTISK vises i bildet eller beskrives i teksten – tell enheter hvis mulig (f.eks. én bit, tre kjeks, halv tallerken). Bruk visuelle holdepunkter som tallerkenstørrelse, bestikk eller emballasje. KUN hvis mengden er helt uklar: anta én normal porsjon.
-3. Beregn kalorier for den faktiske mengden. Vær så nøyaktig som mulig – verken overvurder eller undervurder.
-${state.profile.weight?`Brukeren veier ${state.profile.weight} kg. `:""}Svar med KUN et JSON-objekt, ingen forklaring, ingen markdown. Format: {"name":"<kort norsk navn>","calories":<heltall>}. Mat: ${name||"maten i bildet"}.`
-      :`Du er en treningsekspert som estimerer forbrente kalorier. Anta en person på ${state.profile.weight?state.profile.weight:"ca. 75"} kg med mindre annet er oppgitt. Vær realistisk og moderat. Svar med KUN et JSON-objekt, ingen forklaring, ingen markdown. Format: {"name":"<kort norsk navn>","calories":<heltall>}. Aktivitet: ${name||"aktiviteten i bildet"}.`;
+    const prompt=buildAnalyzePrompt(name,!!state.imageFile);
 
     let parsed;
     if(state.provider==="claude"){
@@ -1295,8 +1330,7 @@ ${state.profile.weight?`Brukeren veier ${state.profile.weight} kg. `:""}Svar med
       if(state.imageFile){const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.onerror=rej;r.readAsDataURL(state.imageFile);});content.push({type:"image",source:{type:"base64",media_type:state.imageFile.type,data:b64}});}
       content.push({type:"text",text:prompt});
       const txt=await claudeCall(key,content);
-      const match=txt.match(/\{[\s\S]*\}/);
-      parsed=JSON.parse(match?match[0]:txt);
+      parsed=parseAnalysis(txt);
     } else {
       // Gemini via v1beta REST – works from browser with API key
       const parts=[];
@@ -1319,27 +1353,27 @@ ${state.profile.weight?`Brukeren veier ${state.profile.weight} kg. `:""}Svar med
       if(!data.candidates?.length){throw new Error("Tomt svar fra Gemini");}
       const cand=data.candidates[0];
       const rawTxt=(cand.content?.parts?.filter(p=>!p.thought).map(p=>p.text||"").join("")||"").trim();
-      // Extract JSON - try multiple strategies (uses outer 'parsed')
-      const start=rawTxt.indexOf("{"), end=rawTxt.lastIndexOf("}");
-      if(start!==-1&&end!==-1&&end>start){
-        try{ parsed=JSON.parse(rawTxt.slice(start,end+1)); }catch{}
-      }
-      if(!parsed||parsed.calories===undefined){
-        const nameM=rawTxt.match(/"name"\s*:\s*"([^"]+)"/);
-        const calM=rawTxt.match(/"calories"\s*:\s*(\d+)/);
-        if(calM) parsed={name:nameM?nameM[1]:"",calories:parseInt(calM[1])};
-      }
+      parsed=parseAnalysis(rawTxt);
       if(!parsed||parsed.calories===undefined){
         throw new Error(`Tolking feilet (finish:${cand.finishReason})`);
       }
     }
     if(!parsed||parsed.calories===undefined){throw new Error("Ugyldig svar fra AI");}
+    if(parsed.type==="unknown"){throw new Error("Fant verken mat eller trening");}
+    const switched=(parsed.type==="food"||parsed.type==="exercise")&&parsed.type!==state.addType;
+    if(switched)switchAddType(parsed.type);
     // Keep what the user typed. Only use AI's name if the field was empty (e.g. image-only analysis)
     if(!el("add-name").value.trim() && parsed.name){
       el("add-name").value=parsed.name;
     }
-    el("add-cal").value=String(Math.round(parsed.calories));
-    updateAddConfirmBtn();showToast("✓ AI-analyse klar!");
+    const cal=parsed.calories===null?NaN:Math.round(Number(parsed.calories));
+    el("add-cal").value=Number.isFinite(cal)?String(cal):"";
+    const isEx=state.addType==="exercise",notes=[];
+    if(switched)notes.push(isEx?"⚡ Gjenkjent som trening. Feil? Trykk MAT øverst.":"🍎 Gjenkjent som mat. Feil? Trykk TRENING øverst.");
+    if(!Number.isFinite(cal))notes.push(isEx?"Fant ikke aktive kalorier. Skriv dem inn selv.":"Fant ikke kalorier. Skriv dem inn selv.");
+    else if(isEx&&parsed.day_total===true)notes.push("Dette ser ut til å gjelde hele dagen. Økter du alt har logget, kan bli talt dobbelt.");
+    setAiNote(notes.join(" "));
+    updateAddConfirmBtn();showToast(switched?(isEx?"⚡ Gjenkjent som trening":"🍎 Gjenkjent som mat"):"✓ AI-analyse klar!");
   }catch(e){
     console.error("AI error:",e);
     showToast("Analyse feilet: "+e.message.slice(0,40),resolveTheme(state.themeId).danger);
@@ -1420,11 +1454,11 @@ function init(){
   el("add-cal").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"");updateAddConfirmBtn();});
   el("btn-pick-img").addEventListener("click",()=>el("file-input").click());
   el("btn-pick-camera").addEventListener("click",()=>el("file-input-camera").click());
-  el("file-input").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;state.imageFile=file;el("add-name").value="";el("add-cal").value="";const r=new FileReader();r.onload=ev=>{el("img-preview").src=ev.target.result;el("img-preview-wrap").style.display="block";updateAddConfirmBtn();};r.readAsDataURL(file);e.target.value="";});
-  el("file-input-camera").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;state.imageFile=file;el("add-name").value="";el("add-cal").value="";const r=new FileReader();r.onload=ev=>{el("img-preview").src=ev.target.result;el("img-preview-wrap").style.display="block";updateAddConfirmBtn();};r.readAsDataURL(file);e.target.value="";});
+  el("file-input").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;state.imageFile=file;setAiNote("");el("add-name").value="";el("add-cal").value="";const r=new FileReader();r.onload=ev=>{el("img-preview").src=ev.target.result;el("img-preview-wrap").style.display="block";updateAddConfirmBtn();};r.readAsDataURL(file);e.target.value="";});
+  el("file-input-camera").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;state.imageFile=file;setAiNote("");el("add-name").value="";el("add-cal").value="";const r=new FileReader();r.onload=ev=>{el("img-preview").src=ev.target.result;el("img-preview-wrap").style.display="block";updateAddConfirmBtn();};r.readAsDataURL(file);e.target.value="";});
   el("btn-remove-img").addEventListener("click",()=>{state.imageFile=null;el("img-preview-wrap").style.display="none";el("file-input").value="";updateAddConfirmBtn();});
   el("btn-analyze").addEventListener("click",analyzeWithAI);
-  el("btn-add-confirm").addEventListener("click",()=>{const name=el("add-name").value.trim(),cal=parseInt(el("add-cal").value)||0;if(!name||!cal)return;state.log.push({id:Date.now(),name,calories:cal,type:state.addType});saveDay();renderMain();el("add-name").value="";el("add-cal").value="";el("img-preview-wrap").style.display="none";el("file-input").value="";state.imageFile=null;updateAddConfirmBtn();el("nav-log-label").textContent=`LOGG (${state.log.length})`;showToast(state.addType==="exercise"?"⚡ TRENING LOGGET!":"✓ MAT LOGGET!");if(state.addType==="exercise")showExerciseCheer();maybeRefreshCoachOnLog();});
+  el("btn-add-confirm").addEventListener("click",()=>{const name=el("add-name").value.trim(),cal=parseInt(el("add-cal").value)||0;if(!name||!cal)return;state.log.push({id:Date.now(),name,calories:cal,type:state.addType});saveDay();renderMain();el("add-name").value="";el("add-cal").value="";el("img-preview-wrap").style.display="none";el("file-input").value="";state.imageFile=null;updateAddConfirmBtn();el("nav-log-label").textContent=`LOGG (${state.log.length})`;showToast(state.addType==="exercise"?"⚡ TRENING LOGGET!":"✓ MAT LOGGET!");if(state.addType==="exercise")showExerciseCheer();switchAddType("food");maybeRefreshCoachOnLog();});
   el("settings-budget").addEventListener("focus",e=>e.target.select());
   el("settings-budget").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"");});
   el("btn-save-settings").addEventListener("click",()=>{const nb=parseInt(el("settings-budget").value)||2000,nk=el("settings-api").value.trim(),gk=el("settings-gemini").value.trim();state.budget=nb;state.apiKey=nk;state.geminiKey=gk;state.profile.age=el("settings-age").value.trim();state.profile.weight=el("settings-weight").value.trim();state.profile.notes=el("settings-notes").value.trim();const ci=el("settings-coachinstr").value.trim();state.coachInstructions=ci||DEFAULT_COACH_INSTRUCTIONS;save("cq_budget",nb);save("cq_apikey",nk);save("cq_geminikey",gk);save("cq_provider",state.provider);save("cq_theme",state.themeId);save("cq_profile",state.profile);save("cq_coachlen",state.coachLen);save("cq_exercisegoal",state.exerciseGoal);save("cq_coachinstr",state.coachInstructions);save("cq_coach",null);applyTheme(resolveTheme(state.themeId));renderMain();navTo("main");showToast("⚙ LAGRET!");});
