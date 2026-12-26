@@ -90,7 +90,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 12px 0;">
           <div style="width:44px;"></div>
           <div id="date-header" style="text-align:center;font-size:15px;letter-spacing:1px;opacity:0.6;flex:1;"></div>
-          <button class="btn" id="btn-settings" onclick="navTo('settings')" style="width:44px;height:44px;font-size:20px;display:flex;align-items:center;justify-content:center;border:2px solid;background:transparent;border-radius:4px;">⚙</button>
+          <button class="btn" id="btn-settings" title="Innstillinger" aria-label="Innstillinger" onclick="navTo('settings')" style="width:44px;height:44px;font-size:20px;display:flex;align-items:center;justify-content:center;border:2px solid;background:transparent;border-radius:4px;">⚙</button>
         </div>
         <div id="hero-panel" class="panel" style="margin:12px 12px 0;padding:18px;border:3px solid;border-radius:4px;">
           <div style="display:flex;gap:18px;align-items:flex-start;">
@@ -999,13 +999,6 @@ function renderMain(){
     if(anyStreak){sRow.style.gridTemplateColumns=(bStreak>0&&eStreak>0)?"1fr 1fr":"1fr";}
   }
 
-  // Streak shown on the home settings gear (🔥 if active)
-  const sg=el("btn-settings");
-  if(sg){
-    const gearStreak=getBudgetStreak();
-    if(gearStreak>0){sg.textContent="🔥";sg.title=`${gearStreak} dager på rad`;}
-    else{sg.textContent="⚙";sg.title="Innstillinger";}
-  }
   el("nav-log-label").textContent=`LOGG${state.log.length?` (${state.log.length})`:""}`;
 }
 
