@@ -14,8 +14,10 @@ Ingen installasjon, konto eller kloning nødvendig — åpne lenken i nettlesere
 - **AI-basert logging**: Ta bilde av maten (eller skriv navnet), så estimerer AI-modellen kalorier automatisk. Den kjenner også igjen trening, for eksempel et bilde av treningsklokka eller et skjermbilde fra Garmin Connect, og leser av aktive kalorier. Støtter både **Claude** (Anthropic) og **Gemini** (Google) — du velger selv og bruker din egen API-nøkkel.
 - **AI-coach**: Får daglige, personlige tilbakemeldinger basert på loggen din, streaks og treningsmål.
 - **Daglige quests**: Enkle mål som "Logg 3 måltider", "Tren én gang" og "Hold budsjettet" — gir en følelse av fremgang utover selve tallene.
-- **Streaks**: Sporer både antall dager på rad innenfor kaloribudsjettet og antall uker treningsmålet er nådd.
-- **Personlig budsjett**: Daglig kaloribudsjett beregnes ut fra alder, kjønn, vekt og aktivitetsnivå.
+- **Hurtigvalg**: Matvarene du har logget oftest den siste måneden ligger klare på forsiden, så du kan legge dem til med ett trykk.
+- **Streaks**: Sporer både antall dager på rad innenfor kaloribudsjettet og antall uker på rad treningsmålet er nådd. Uka som pågår, bryter ikke treningsstreaken før den er over.
+- **Eget budsjett og treningsmål**: Du setter selv daglig kaloribudsjett og hvor mange dager i uka du vil trene.
+- **Valgfri profil**: Alder, kjønn, vekt, mål, aktivitetsnivå og notater gjør rådene fra AI-coachen mer personlige. Du kan også endre coachens instruksjoner og hvor lange rådene skal være.
 - **Lyst og mørkt tema**: Velg selv, eller la Auto følge innstillingen på telefonen.
 - **Fungerer som app (PWA)**: Kan installeres på hjemskjermen på mobil/desktop, fungerer offline for grensesnittet takket være en service worker.
 
@@ -23,8 +25,8 @@ Ingen installasjon, konto eller kloning nødvendig — åpne lenken i nettlesere
 
 Calorie Quest har **ingen backend og ingen server vi kontrollerer**. Appen er ren HTML/CSS/JavaScript som kjører 100 % i din egen nettleser.
 
-- **Lagres kun lokalt** i nettleserens `localStorage` på din enhet: profil (alder, vekt, notater), matlogg, historikk/streaks, valgt tema og API-nøkkelen din. Ingenting av dette forlater enheten din eller sendes til oss — det finnes ingen database å sende det til.
-- **Sendes direkte til AI-leverandøren, ikke via oss**: Når du analyserer et bilde eller en tekst, sendes forespørselen direkte fra nettleseren din til Anthropic sin eller Googles API, med din egen API-nøkkel. Ingen mellomliggende server ser eller lagrer dataene dine.
+- **Lagres kun lokalt** i nettleserens `localStorage` på din enhet: profil (alder, vekt, notater), mat- og treningslogg (opptil 720 dager), streaks, valgt tema og API-nøkkelen din. Ingenting av dette sendes til oss — det finnes ingen database å sende det til.
+- **Sendes direkte til AI-leverandøren, ikke via oss**: Når du analyserer et bilde eller en tekst, eller får råd fra coachen (som bruker profilen, dagens logg og streakene dine), sendes forespørselen direkte fra nettleseren din til Anthropic sin eller Googles API, med din egen API-nøkkel. Ingen mellomliggende server ser eller lagrer dataene dine.
 - **Gratisnivået til Gemini**: Bruker du Gemini gratis, kan Google bruke det du sender (matbilder, tekst og profilopplysninger som vekt) til å forbedre produktene sine.
 - Sletter du nettleserdataene (eller trykker "Slett all logg og statistikk" i innstillinger), er informasjonen borte for godt — det finnes ingen sky-backup å hente den fra.
 
