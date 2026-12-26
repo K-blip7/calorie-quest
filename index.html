@@ -1,4 +1,4 @@
-<!-- Calorie Quest v97 -->
+<!-- Calorie Quest v98 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -204,7 +204,12 @@
 
     <!-- LOG -->
     <div id="screen-log" class="screen">
-      <div class="scroll" style="padding:14px;">
+      <div id="log-scroll" class="scroll" style="padding:14px;">
+        <div id="log-tabs" class="panel" style="display:flex;border:3px solid;margin-bottom:12px;">
+          <button class="btn" data-tab="today" style="flex:1;padding:12px;font-size:15px;">I DAG</button>
+          <button class="btn" data-tab="hist" style="flex:1;padding:12px;font-size:15px;">HISTORIKK</button>
+        </div>
+        <div id="hist-view" style="display:none;flex-direction:column;gap:12px;"></div>
         <div id="log-empty" style="display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;height:300px;">
           <div style="font-size:54px;opacity:0.15;">📜</div>
           <div style="font-size:16px;letter-spacing:1px;opacity:0.3;">INGEN OPPFØRINGER</div>
@@ -324,7 +329,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v97</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v98</div>
       </div>
       <div class="action-bar" style="padding:12px;border-top:2px solid;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;border:2px solid;letter-spacing:1px;">LAGRE</button>
@@ -368,12 +373,14 @@ const DEFAULT_COACH_INSTRUCTIONS=`Du er en vennlig, men ærlig og direkte helse-
 
 Vær ærlig og direkte, men ALDRI skambelagt – ikke kall mat "syndig" eller "dårlig person"-aktig, og ikke oppfordre til ekstrem restriksjon eller overtrening. Fokuser på hva brukeren kan legge til eller justere. Ingen medisinske råd. Ikke bruk markdown, overskrifter, nummerering eller emojis – bare ren tekst i fire avsnitt.`;
 
-let state = { themeId:"auto", budget:2000, log:[], screen:"main", addType:"food", apiKey:"", geminiKey:"", provider:"claude", imageFile:null, profile:{age:"",weight:"",gender:"",goal:"",activity:"",notes:""}, coachText:"", coachLoading:false, coachLen:"medium", exerciseGoal:3, coachInstructions:DEFAULT_COACH_INSTRUCTIONS };
+let state = { themeId:"auto", budget:2000, log:[], screen:"main", logTab:"today", histView:"week", histDate:"", histDay:null, addType:"food", apiKey:"", geminiKey:"", provider:"claude", imageFile:null, profile:{age:"",weight:"",gender:"",goal:"",activity:"",notes:""}, coachText:"", coachLoading:false, coachLen:"medium", exerciseGoal:3, coachInstructions:DEFAULT_COACH_INSTRUCTIONS };
 
 const THEMES = {
   dark:{id:"dark",name:"Mørkt",emoji:"🌙",primary:"#00cfff",secondary:"#a855f7",accent:"#00ff9d",danger:"#ff4d6d",bg:"#0e1d3d",panel:"#15294add",border:"#1d558f",text:"#e0f0ff",subtext:"#5b9cf6",hpLabel:"⚡ ENERGI",foodLabel:"🍱 SPIST",exLabel:"🔥 BRENT",btnFood:{bg:"linear-gradient(135deg,#020f1f,#0a2545)",border:"#1d4ed8",color:"#93c5fd"},btnEx:{bg:"linear-gradient(135deg,#0f0020,#1e0050)",border:"#7c3aed",color:"#c4b5fd"},btnLog:{bg:"linear-gradient(135deg,#001a0d,#003d1f)",border:"#065f46",color:"#6ee7b7"}},
   light:{id:"light",name:"Lyst",emoji:"☀️",primary:"#16a34a",secondary:"#0891b2",accent:"#ea580c",danger:"#dc2626",bg:"#f1f5f9",panel:"#ffffffee",border:"#cbd5e1",text:"#1e293b",subtext:"#64748b",hpLabel:"⚡ ENERGI",foodLabel:"🍎 SPIST",exLabel:"⚡ BRENT",btnFood:{bg:"linear-gradient(135deg,#dcfce7,#bbf7d0)",border:"#16a34a",color:"#15803d"},btnEx:{bg:"linear-gradient(135deg,#ffedd5,#fed7aa)",border:"#ea580c",color:"#c2410c"},btnLog:{bg:"linear-gradient(135deg,#e0f2fe,#bae6fd)",border:"#0891b2",color:"#0e7490"}}
 };
+
+const MONTHS=["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
 
 const QUESTS = [
   {id:"log3",icon:"🍽",label:"Logg 3 måltider",check:log=>log.filter(e=>e.type==="food").length>=3},
@@ -915,9 +922,8 @@ function renderMain(){
   el("remaining-panel").style.background=remaining<0?`linear-gradient(135deg,${th.danger}15,${th.panel})`:th.panel;
 
   // (B) Date header in Norwegian
-  const months=["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
   const now=new Date();
-  el("date-header").textContent=`I dag, ${now.getDate()}. ${months[now.getMonth()]}`;
+  el("date-header").textContent=`I dag, ${now.getDate()}. ${MONTHS[now.getMonth()]}`;
 
   // (D) Net calculation line
   if(used>0||burned>0){
@@ -1002,9 +1008,180 @@ function renderMain(){
   el("nav-log-label").textContent=`LOGG${state.log.length?` (${state.log.length})`:""}`;
 }
 
+// --- History view (LOGG → HISTORIKK): week chart, month calendar and day detail ---
+const WEEKDAYS=["man","tir","ons","tor","fre","lør","søn"];
+const WEEKDAYS_LONG=["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
+// Blue/red instead of green/red, so the two are told apart with colour blindness too
+const HIST_OK="#0891b2",HIST_OVER="#dc2626";
+
+function fmtNum(n){return String(n).replace(/\B(?=(\d{3})+$)/g,"\u00a0");}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function mondayOf(d){return addDays(d,-((d.getDay()+6)%7));}
+function isoWeek(d){
+  // The week number is that of the week's Thursday
+  const thu=addDays(mondayOf(d),3),first=mondayOf(new Date(thu.getFullYear(),0,4));
+  return 1+Math.round((mondayOf(d)-first)/(7*864e5));
+}
+// Returns date → day entry. Today comes from the live log and is marked `live`.
+function getDayMap(){
+  const map={};getHistory().forEach(h=>{map[h.date]=h;});
+  map[TODAY]={date:TODAY,eaten:getUsed(),burned:getBurned(),budget:state.budget,logged:state.log.length>0,live:true};
+  return map;
+}
+function periodStats(days){
+  // Today is unfinished, so it doesn't count toward the average or days within budget
+  const done=days.filter(h=>h&&h.logged&&!h.live);
+  return {
+    done:done.length,
+    within:done.filter(h=>h.withinBudget).length,
+    avg:done.length?Math.round(done.reduce((s,h)=>s+h.eaten-h.burned,0)/done.length):null,
+    trained:days.filter(h=>h&&h.burned>0).length
+  };
+}
+
+// Changes the items of an earlier day and recalculates its totals. Days logged before
+// v97 only have totals; those are kept as `base`, and new items are added on top.
+function updatePastDay(date,change){
+  let hist=getHistory();
+  let h=hist.find(x=>x.date===date);
+  if(!h){h={date,eaten:0,burned:0,budget:state.budget,withinBudget:false,logged:false,items:[]};hist.push(h);}
+  if(!h.items){
+    if(h.logged)h.base={eaten:h.eaten,burned:h.burned};
+    h.items=[];
+  }
+  change(h.items);
+  const sum=type=>h.items.filter(e=>e.type===type).reduce((s,e)=>s+e.calories,0),base=h.base||{eaten:0,burned:0};
+  h.eaten=base.eaten+sum("food");
+  h.burned=base.burned+sum("exercise");
+  h.logged=!!h.base||h.items.length>0;
+  h.withinBudget=h.logged&&(h.eaten-h.burned)<=h.budget;
+  hist.sort((a,b)=>a.date<b.date?-1:1);
+  if(hist.length>720)hist=hist.slice(hist.length-720);
+  save("cq_history",hist);
+  renderHistory();renderMain();
+}
+
+function openHistDay(date){
+  if(date===TODAY){state.logTab="today";renderLog();}
+  else{state.histDay=date;renderHistory();}
+  el("log-scroll").scrollTop=0;
+}
+
+function histTiles(th,tiles){
+  return `<div style="display:flex;gap:8px;">${tiles.map(([v,l])=>`<div class="panel" style="flex:1;text-align:center;padding:10px 4px;background:${th.panel};border:3px solid ${th.border};border-radius:4px;"><div style="font-size:24px;font-weight:700;line-height:1.1;">${v}</div><div style="font-size:13px;color:${th.subtext};">${l}</div></div>`).join("")}</div>`;
+}
+function histNav(th,title,canPrev,canNext){
+  const b=(id,label,sign,on)=>`<button class="btn" id="${id}" aria-label="${label}" ${on?"":"disabled"} style="width:44px;height:44px;font-size:22px;background:${th.panel};border:2px solid ${th.border};color:${th.text};${on?"":"opacity:0.3;cursor:default;"}">${sign}</button>`;
+  return `<div style="display:flex;justify-content:space-between;align-items:center;">${b("hist-prev","Forrige","‹",canPrev)}<div style="font-size:18px;font-weight:700;">${title}</div>${b("hist-next","Neste","›",canNext)}</div>`;
+}
+
+function weekChart(th,days,map){
+  const H=150,entry=ds=>map[ds]||null,budgetOf=ds=>(entry(ds)||state).budget;
+  const net=ds=>{const h=entry(ds);return h&&h.logged?Math.max(0,h.eaten-h.burned):null;};
+  const max=Math.max(1,...days.map(d=>Math.max(net(dateStr(d))||0,budgetOf(dateStr(d)))));
+  const y=v=>H-v/max*(H-22);
+  let bars="",line="";
+  days.forEach((d,i)=>{
+    const ds=dateStr(d),x=i*47,cx=x+23.5,h=entry(ds),n=net(ds),b=budgetOf(ds),future=ds>TODAY,over=n!==null&&n>b;
+    let g=`<rect x="${x}" y="0" width="47" height="206" fill="transparent"/>`;
+    if(n!==null){
+      const top=Math.min(y(n),H-2),r=Math.min(4,H-top);
+      g+=`<path d="M${cx-13} ${H}V${top+r}q0-${r} ${r}-${r}h${26-2*r}q${r} 0 ${r} ${r}V${H}Z" fill="${over?HIST_OVER:HIST_OK}"${h.live?' opacity="0.55"':""}/>`;
+      if(over)g+=`<text x="${cx}" y="${top-6}" text-anchor="middle" font-size="13" font-weight="700" fill="${th.text}">+${fmtNum(n-b)}</text>`;
+    }else if(!future)g+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="16" fill="${th.subtext}">–</text>`;
+    g+=`<text x="${cx}" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="${future?th.subtext:th.text}">${ds===TODAY?"i dag":WEEKDAYS[i]}</text><text x="${cx}" y="183" text-anchor="middle" font-size="13" fill="${th.subtext}">${d.getDate()}.</text>`;
+    if(h&&h.burned>0)g+=`<text x="${cx}" y="202" text-anchor="middle" font-size="13">💪</text>`;
+    const label=`${WEEKDAYS_LONG[i]} ${d.getDate()}.: ${n===null?"ikke logget":`${h.eaten-h.burned} kcal netto, budsjett ${b}`}`;
+    bars+=future?`<g opacity="0.5">${g}</g>`:`<g data-day="${ds}" role="button" tabindex="0" aria-label="${label}" style="cursor:pointer;">${g}</g>`;
+    line+=`M${x} ${y(b)}H${x+47}`;
+  });
+  return `<svg viewBox="0 0 329 206" width="100%" style="display:block;font-family:'Rajdhani',sans-serif;font-weight:600;"><line x1="0" x2="329" y1="${H}" y2="${H}" stroke="${th.border}"/>${bars}<path d="${line}" stroke="${th.text}" stroke-width="2" stroke-dasharray="5 4" fill="none" pointer-events="none"/></svg>`;
+}
+
+function histLegend(th,items){
+  return `<div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:13px;color:${th.subtext};">${items.map(i=>`<span>${i}</span>`).join("")}</div>`;
+}
+const swatch=c=>`<span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${c};margin-right:5px;"></span>`;
+
+function renderHistory(){
+  const th=resolveTheme(state.themeId),view=el("hist-view");
+  if(state.histDay){renderHistDay(th,view);return;}
+  const map=getDayMap(),first=Object.keys(map).sort()[0];
+  const month=state.histView==="month",anchor=parseLocalDate(state.histDate||TODAY);
+  const start=month?new Date(anchor.getFullYear(),anchor.getMonth(),1):mondayOf(anchor);
+  const count=month?new Date(anchor.getFullYear(),anchor.getMonth()+1,0).getDate():7;
+  const days=Array.from({length:count},(_,i)=>addDays(start,i)),end=days[count-1];
+  const st=periodStats(days.map(d=>map[dateStr(d)]));
+  const panel=`class="panel" style="padding:14px;background:${th.panel};border:3px solid ${th.border};border-radius:4px;"`;
+  const within=st.done?`${st.within} av ${st.done}`:"–";
+  let title,body;
+  if(month){
+    title=`${MONTHS[start.getMonth()][0].toUpperCase()+MONTHS[start.getMonth()].slice(1)} ${start.getFullYear()}`;
+    const missed=days.filter(d=>{const ds=dateStr(d);return ds>=first&&ds<TODAY&&!(map[ds]&&map[ds].logged);}).length;
+    let cells=WEEKDAYS.map(w=>`<div style="text-align:center;font-size:13px;color:${th.subtext};">${w}</div>`).join("");
+    cells+=`<div style="grid-column:span ${(start.getDay()+6)%7||7};${start.getDay()===1?"display:none;":""}"></div>`;
+    days.forEach(d=>{
+      const ds=dateStr(d),h=map[ds],future=ds>TODAY,today=ds===TODAY,logged=h&&h.logged&&!today;
+      const diff=logged?h.eaten-h.burned-h.budget:0,c=logged?(diff>0?HIST_OVER:HIST_OK):null;
+      const mark=today?"i dag":future?"":!logged?"–":diff>0?`+${fmtNum(diff)}`:"✓";
+      const what=today?"i dag":!logged?"ikke logget":diff>0?`${diff} kcal over budsjettet`:"innenfor budsjettet";
+      cells+=`<button class="btn" ${future?"disabled":`data-day="${ds}"`} aria-label="${d.getDate()}. ${MONTHS[d.getMonth()]}${future?"":`, ${what}`}" style="height:48px;padding:0;letter-spacing:0;font-size:14px;line-height:1.25;border-radius:4px;color:${logged||today?th.text:th.subtext};background:${c?c+"26":"transparent"};border:2px ${c||today||future?"solid":"dashed"} ${today?th.text:c||th.border};${future?"opacity:0.4;cursor:default;":""}">${d.getDate()}<div style="font-size:12px;min-height:15px;">${mark}</div></button>`;
+    });
+    body=histTiles(th,[[within,"dager innenfor"],[missed,missed===1?"dag uten logg":"dager uten logg"]])+
+      `<div ${panel}><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;">${cells}</div>${histLegend(th,["✓ innenfor","+ kcal over budsjettet","– ikke logget"])}</div>`;
+  }else{
+    const m=d=>MONTHS[d.getMonth()].slice(0,3);
+    title=`Uke ${isoWeek(start)} · ${start.getDate()}.${start.getMonth()!==end.getMonth()?" "+m(start):""}–${end.getDate()}. ${m(end)}`;
+    body=histTiles(th,[[st.avg===null?"–":fmtNum(st.avg),"kcal netto i snitt"],[within,"dager innenfor"],[`${st.trained} av ${state.exerciseGoal}`,"treningsdager"]])+
+      `<div ${panel}><div style="font-size:16px;font-weight:700;letter-spacing:1px;color:${th.primary};">NETTO PER DAG</div><div style="font-size:13px;color:${th.subtext};margin-bottom:10px;">Spist minus trent, i kcal</div>${weekChart(th,days,map)}${histLegend(th,[swatch(HIST_OK)+"innenfor",swatch(HIST_OVER)+"over","┅ budsjett","💪 trente","– ikke logget"])}</div>`;
+  }
+  const seg=(id,label,on)=>`<button class="btn" data-view="${id}" aria-pressed="${on}" style="flex:1;padding:9px;font-size:14px;background:${on?th.primary+"22":"transparent"};color:${on?th.primary:th.subtext};">${label}</button>`;
+  view.innerHTML=`<div class="panel" style="display:flex;background:${th.panel};border:3px solid ${th.border};">${seg("week","UKE",!month)}${seg("month","MÅNED",month)}</div>`+
+    histNav(th,title,dateStr(start)>first,dateStr(end)<TODAY)+body+
+    `<div style="text-align:center;font-size:15px;color:${th.subtext};">Trykk på en dag for å se hva du logget</div>`;
+  view.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{state.histView=b.dataset.view;renderHistory();}));
+  view.querySelectorAll("[data-day]").forEach(b=>{
+    b.addEventListener("click",()=>openHistDay(b.dataset.day));
+    if(b.tagName==="g")b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openHistDay(b.dataset.day);}});
+  });
+  // Stepping into the current period selects today, so switching week/month stays there
+  const go=d=>{const last=month?new Date(d.getFullYear(),d.getMonth()+1,0):addDays(d,6);state.histDate=dateStr(last)>=TODAY?TODAY:dateStr(d);renderHistory();};
+  el("hist-prev").addEventListener("click",()=>go(month?new Date(start.getFullYear(),start.getMonth()-1,1):addDays(start,-7)));
+  el("hist-next").addEventListener("click",()=>go(addDays(end,1)));
+}
+
+function renderHistDay(th,view){
+  const date=state.histDay,d=parseLocalDate(date),h=getDayMap()[date]||{eaten:0,burned:0,budget:state.budget,logged:false};
+  const items=h.items||[],onlyTotals=h.logged&&!h.items,diff=h.eaten-h.burned-h.budget;
+  const small=(cls,i,label,icon,c)=>`<button class="btn ${cls}" data-i="${i}" aria-label="${label}" style="width:40px;height:40px;font-size:16px;background:transparent;border:2px solid ${c}60;color:${c};">${icon}</button>`;
+  const row=(name,right)=>`<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:2px solid ${th.border}80;font-size:16px;"><div style="flex:1;min-width:0;overflow-wrap:anywhere;">${name}</div>${right}</div>`;
+  let list=items.map((e,i)=>row(`${e.type==="food"?"🍎":"⚡"} ${esc(e.name)}`,`<b style="white-space:nowrap;">${e.type==="food"?"":"−"}${fmtNum(e.calories)}</b>${small("hist-edit",i,"Rediger","✏️",th.primary)}${small("hist-del",i,"Slett","🗑",th.danger)}`)).join("");
+  const base=h.base||(onlyTotals?h:null);
+  if(base)list=row(`Bare summer er lagret for denne dagen`,`<b style="white-space:nowrap;">${fmtNum(base.eaten)} spist${base.burned?`<br>${fmtNum(base.burned)} trent`:""}</b>`)+list;
+  if(!list)list=row(`<span style="color:${th.subtext};">Ingenting logget denne dagen</span>`,"");
+  view.innerHTML=`<button class="btn" id="hist-back" style="align-self:flex-start;padding:10px 14px;font-size:14px;background:${th.panel};border:2px solid ${th.border};color:${th.text};">← TILBAKE</button>`+
+    histNav(th,`${WEEKDAYS_LONG[(d.getDay()+6)%7]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`,true,true)+
+    histTiles(th,[[fmtNum(h.eaten),"spist"],[fmtNum(h.burned),"trent"],h.logged?[(diff>0?"+":"")+fmtNum(Math.abs(diff)),diff>0?"over budsjettet":"under budsjettet"]:["–","ikke logget"]])+
+    `<div class="panel" style="padding:14px;background:${th.panel};border:3px solid ${th.border};border-radius:4px;"><div style="font-size:16px;font-weight:700;letter-spacing:1px;color:${th.primary};margin-bottom:8px;">DETTE LOGGET DU</div>${list}</div>`+
+    `<button class="btn" id="hist-add" style="padding:14px;font-size:15px;background:${th.btnFood.bg};border:3px solid ${th.btnFood.border};color:${th.btnFood.color};">+ LEGG TIL NOE DU GLEMTE</button>`;
+  el("hist-back").addEventListener("click",()=>{state.histDay=null;renderHistory();});
+  // Keep the week/month behind the day view in step with the day being shown
+  const step=n=>{const ds=dateStr(addDays(d,n));state.histDate=ds;openHistDay(ds);};
+  el("hist-prev").addEventListener("click",()=>step(-1));
+  el("hist-next").addEventListener("click",()=>step(1));
+  el("hist-add").addEventListener("click",()=>openEditModal({name:"",calories:"",type:"food"},{title:"+ LEGG TIL",pickType:true,onSave:e=>updatePastDay(date,l=>l.push(e))}));
+  view.querySelectorAll(".hist-edit").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.i;openEditModal(items[i],{onSave:e=>updatePastDay(date,l=>{l[i]=e;})});}));
+  view.querySelectorAll(".hist-del").forEach(b=>b.addEventListener("click",()=>updatePastDay(date,l=>l.splice(+b.dataset.i,1))));
+}
+
 function renderLog(){
   const th=resolveTheme(state.themeId),list=el("log-list"),empty=el("log-empty");
+  const showHist=state.logTab==="hist",tabs=el("log-tabs");
+  tabs.style.background=th.panel;tabs.style.borderColor=th.border;
+  tabs.querySelectorAll("button").forEach(b=>{const on=(b.dataset.tab==="hist")===showHist;b.style.background=on?th.primary+"22":"transparent";b.style.color=on?th.primary:th.subtext;b.setAttribute("aria-pressed",on);});
   list.innerHTML="";
+  el("hist-view").style.display=showHist?"flex":"none";
+  if(showHist){empty.style.display="none";renderHistory();return;}
   if(!state.log.length){empty.style.display="flex";return;}
   empty.style.display="none";
   [...state.log].reverse().forEach(entry=>{
@@ -1030,16 +1207,21 @@ function renderThemePicker(){
   });
 }
 
-function openEditModal(entry){
+// Edits an entry in today's log, or hands the result to opts.onSave (history).
+function openEditModal(entry,opts={}){
+  let type=entry.type;
   const th=resolveTheme(state.themeId);let modal=document.getElementById("edit-modal");if(modal)modal.remove();
   modal=document.createElement("div");modal.id="edit-modal";
   modal.style.cssText=`position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;`;
   const calColor=entry.type==="food"?th.danger:th.accent;
-  modal.innerHTML=`<div style="background:${th.panel};border:3px solid ${th.primary};padding:24px;width:100%;max-width:440px;animation:slideUp 0.2s ease;backdrop-filter:blur(8px);"><div style="font-size:18px;color:${th.primary};margin-bottom:20px;font-weight:700;letter-spacing:1px;">✏️ REDIGER</div><div style="margin-bottom:14px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">NAVN</div><input id="edit-name" type="text" value="${esc(entry.name)}" style="font-size:16px;padding:14px;background:${th.bg};border-color:${th.primary}60;color:${th.text};"/></div><div style="margin-bottom:20px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">KALORIER (KCAL)</div><input id="edit-cal" type="text" inputmode="numeric" value="${entry.calories}" style="font-size:36px;text-align:center;padding:14px;background:${th.bg};border-color:${calColor}60;color:${calColor};font-weight:700;"/></div><div style="display:flex;gap:10px;"><button class="btn" id="edit-save" style="flex:2;padding:18px;font-size:16px;background:${th.primary}22;color:${th.primary};border:3px solid ${th.primary};letter-spacing:1px;">✓ LAGRE</button><button class="btn" id="edit-cancel" style="flex:1;padding:18px;font-size:16px;background:transparent;color:${th.subtext};border:3px solid ${th.border};letter-spacing:1px;">AVBRYT</button></div></div>`;
+  modal.innerHTML=`<div style="background:${th.panel};border:3px solid ${th.primary};padding:24px;width:100%;max-width:440px;animation:slideUp 0.2s ease;backdrop-filter:blur(8px);"><div style="font-size:18px;color:${th.primary};margin-bottom:20px;font-weight:700;letter-spacing:1px;">${opts.title||"✏️ REDIGER"}</div>${opts.pickType?`<div style="display:flex;gap:10px;margin-bottom:14px;"><button class="btn edit-type" data-type="food" style="flex:1;padding:12px;font-size:14px;">🍎 MAT</button><button class="btn edit-type" data-type="exercise" style="flex:1;padding:12px;font-size:14px;">⚡ TRENING</button></div>`:""}<div style="margin-bottom:14px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">NAVN</div><input id="edit-name" type="text" value="${esc(entry.name)}" style="font-size:16px;padding:14px;background:${th.bg};border-color:${th.primary}60;color:${th.text};"/></div><div style="margin-bottom:20px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">KALORIER (KCAL)</div><input id="edit-cal" type="text" inputmode="numeric" value="${entry.calories}" style="font-size:36px;text-align:center;padding:14px;background:${th.bg};border-color:${calColor}60;color:${calColor};font-weight:700;"/></div><div style="display:flex;gap:10px;"><button class="btn" id="edit-save" style="flex:2;padding:18px;font-size:16px;background:${th.primary}22;color:${th.primary};border:3px solid ${th.primary};letter-spacing:1px;">✓ LAGRE</button><button class="btn" id="edit-cancel" style="flex:1;padding:18px;font-size:16px;background:transparent;color:${th.subtext};border:3px solid ${th.border};letter-spacing:1px;">AVBRYT</button></div></div>`;
   document.body.appendChild(modal);
   const ec=document.getElementById("edit-cal");ec.addEventListener("focus",()=>ec.select());ec.addEventListener("input",()=>{ec.value=ec.value.replace(/[^0-9]/g,"");});
+  const styleTypes=()=>modal.querySelectorAll(".edit-type").forEach(b=>{const on=b.dataset.type===type;b.style.border=`2px solid ${on?th.primary:th.border}`;b.style.background=on?th.primary+"22":"transparent";b.style.color=on?th.primary:th.subtext;});
+  modal.querySelectorAll(".edit-type").forEach(b=>b.addEventListener("click",()=>{type=b.dataset.type;styleTypes();}));
+  styleTypes();
   document.getElementById("edit-cancel").addEventListener("click",()=>modal.remove());
-  document.getElementById("edit-save").addEventListener("click",()=>{const n=document.getElementById("edit-name").value.trim(),c=parseInt(document.getElementById("edit-cal").value)||0;if(!n)return;state.log=state.log.map(e=>e.id===entry.id?{...e,name:n,calories:c}:e);saveDay();renderLog();renderMain();modal.remove();showToast("✓ LAGRET!");maybeRefreshCoachOnLog();});
+  document.getElementById("edit-save").addEventListener("click",()=>{const n=document.getElementById("edit-name").value.trim(),c=parseInt(document.getElementById("edit-cal").value)||0;if(!n)return;if(opts.onSave){if(!c)return;modal.remove();opts.onSave({name:n,calories:c,type});showToast("✓ LAGRET!");return;}state.log=state.log.map(e=>e.id===entry.id?{...e,name:n,calories:c}:e);saveDay();renderLog();renderMain();modal.remove();showToast("✓ LAGRET!");maybeRefreshCoachOnLog();});
   modal.addEventListener("click",e=>{if(e.target===modal)modal.remove();});
 }
 
@@ -1053,7 +1235,7 @@ function navTo(name){
   const active=el(map[name]);
   if(active){active.classList.add("active");active.style.color=th.primary;}
   el("nav-log-label").textContent=`LOGG${state.log.length?` (${state.log.length})`:""}`;
-  if(name==="log")renderLog();
+  if(name==="log"){state.logTab="today";renderLog();}
   if(name==="add")resetAddScreen();
   if(name==="coach")showOrGenerateCoach();
 }
@@ -1496,6 +1678,7 @@ function init(){
       renderMain();navTo("main");showToast("🗑 LOGG OG STATISTIKK SLETTET!");
     }
   });
+  document.querySelectorAll("#log-tabs button").forEach(b=>b.addEventListener("click",()=>{state.logTab=b.dataset.tab;state.histDay=null;state.histDate="";renderLog();}));
   // Init nav
   navTo("main");
 

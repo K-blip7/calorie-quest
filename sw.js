@@ -1,4 +1,4 @@
-const CACHE_NAME = "calorie-quest-v97";
+const CACHE_NAME = "calorie-quest-v98";
 self.addEventListener("install", e => { self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(

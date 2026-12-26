@@ -15,6 +15,7 @@ Ingen installasjon, konto eller kloning nødvendig — åpne lenken i nettlesere
 - **AI-coach**: Får daglige, personlige tilbakemeldinger basert på loggen din, streaks og treningsmål.
 - **Daglige quests**: Enkle mål som "Logg 3 måltider", "Tren én gang" og "Hold budsjettet" — gir en følelse av fremgang utover selve tallene.
 - **Hurtigvalg**: Matvarene du har logget oftest den siste måneden ligger klare på forsiden, så du kan legge dem til med ett trykk.
+- **Historikk**: Se uke for uke i en graf eller hele måneden i en kalender. Trykk på en dag for å se hva du logget, rette feil eller legge til noe du glemte.
 - **Streaks**: Sporer både antall dager på rad innenfor kaloribudsjettet og antall uker på rad treningsmålet er nådd. Uka som pågår, bryter ikke treningsstreaken før den er over.
 - **Eget budsjett og treningsmål**: Du setter selv daglig kaloribudsjett og hvor mange dager i uka du vil trene.
 - **Valgfri profil**: Alder, kjønn, vekt, mål, aktivitetsnivå og notater gjør rådene fra AI-coachen mer personlige. Du kan også endre coachens instruksjoner og hvor lange rådene skal være.
