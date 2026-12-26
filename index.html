@@ -1,4 +1,4 @@
-<!-- Calorie Quest v96 -->
+<!-- Calorie Quest v97 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -324,7 +324,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v96</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v97</div>
       </div>
       <div class="action-bar" style="padding:12px;border-top:2px solid;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;border:2px solid;letter-spacing:1px;">LAGRE</button>
@@ -356,7 +356,9 @@
 </div><!-- /app -->
 
 <script>
-const TODAY = (()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;})();
+// The date the current log belongs to. ensureToday() moves it forward when midnight passes.
+let TODAY = dateStr(new Date());
+const LOADED_ON = TODAY;
 // Default editable coach instructions (personality/focus). Data (log, streaks, etc.) is added automatically.
 const DEFAULT_COACH_INSTRUCTIONS=`Du er en vennlig, men ærlig og direkte helse-coach i en kaloriteller-app (en søt kanin-maskot). Skriv en personlig melding på norsk i FIRE avsnitt, skilt med linjeskift.
 1) STATUS: en vennlig oppsummering av hvor brukeren ligger an akkurat nå.
@@ -382,6 +384,8 @@ const QUESTS = [
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 function load(k,d){try{const v=localStorage.getItem(k);return v!==null?JSON.parse(v):d}catch{return d}}
 function el(id){return document.getElementById(id)}
+// Escapes user/AI text before it is placed in innerHTML
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 // Celebration overlay when the user logs exercise: jumping bunny + carrots + motivational text
 const CHEER_PHRASES=[
@@ -488,6 +492,9 @@ function loadAll(){
   state.coachLen=load("cq_coachlen","medium");
   state.coachInstructions=load("cq_coachinstr",DEFAULT_COACH_INSTRUCTIONS);
   state.exerciseGoal=load("cq_exercisegoal",3);
+  loadDay();
+}
+function loadDay(){
   const day=load("cq_day",null);
   // If stored day is from a previous date, archive it (even if empty — an
   // untracked day is a miss, not a free pass) and backfill any calendar days
@@ -505,8 +512,17 @@ function loadAll(){
   }
 }
 function saveDay(){save("cq_day",{date:TODAY,log:state.log})}
+// Starts a new day if midnight has passed while the app was open. Waits while an
+// entry is being edited, so the change is still saved on the day it belongs to.
+function ensureToday(){
+  const now=dateStr(new Date());
+  if(now===TODAY||el("edit-modal"))return;
+  TODAY=now;
+  loadDay();
+  renderMain();renderLog();
+}
 
-// --- Invisible day history (totals only, used as input to coach/streaks) ---
+// --- Day history (totals for coach/streaks, items for quick-add). Days before v97 have no items. ---
 function archiveDay(day){
   const log=day.log||[];
   const eaten=log.filter(e=>e.type==="food").reduce((s,e)=>s+e.calories,0);
@@ -515,7 +531,7 @@ function archiveDay(day){
   const logged=log.length>0;
   // A day with nothing logged is never "within budget" — it's an untracked
   // miss, not a free pass, even though eaten-burned<=budget is trivially true.
-  const entry={date:day.date,eaten,burned,budget,withinBudget:logged&&(eaten-burned)<=budget,logged};
+  const entry={date:day.date,eaten,burned,budget,withinBudget:logged&&(eaten-burned)<=budget,logged,items:log.map(({name,calories,type})=>({name,calories,type}))};
   let hist=load("cq_history",[]);
   // Avoid duplicate for same date
   hist=hist.filter(h=>h.date!==day.date);
@@ -561,6 +577,20 @@ function backfillMissedDays(fromDate,toDate){
 }
 function getHistory(){return load("cq_history",[]);}
 
+// Foods for quick-add: most often logged in the last 30 history days plus today,
+// newest first on ties. Calories come from the latest time it was logged.
+function getFrequentFoods(max){
+  const days=[state.log,...getHistory().slice(-30).reverse().map(h=>h.items||[])];
+  const foods=new Map();
+  days.forEach(items=>[...items].reverse().forEach(e=>{
+    if(e.type!=="food")return;
+    const key=e.name.trim().toLowerCase(),f=foods.get(key);
+    if(f)f.count++;
+    else foods.set(key,{name:e.name,calories:e.calories,count:1});
+  }));
+  return [...foods.values()].sort((a,b)=>b.count-a.count).slice(0,max);
+}
+
 // --- Streak calculations ---
 // Returns YYYY-MM-DD for a Date (local)
 function dateStr(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
@@ -585,7 +615,7 @@ function getBudgetStreak(){
 }
 
 // Exercise streak: consecutive Mon-Sun weeks with >= goal training days.
-// Current week counts if goal already reached.
+// Current week counts once the goal is reached, and never breaks the streak before it is over.
 function getExerciseStreak(goal){
   const hist=getHistory();
   // Build a set of dates that had exercise
@@ -607,7 +637,7 @@ function getExerciseStreak(goal){
       else if(trained[ds])count++;
     }
     if(count>=goal)weeks++;
-    else break;
+    else if(w>0)break; // the ongoing week isn't lost until it's over
   }
   return weeks;
 }
@@ -901,24 +931,20 @@ function renderMain(){
   const questLight=th.id==="light",questBg=questLight?"#f8fafc":"rgba(0,0,0,0.3)",questBox=questLight?"#94a3b8":"rgba(255,255,255,0.1)",questText=questLight?"#475569":th.subtext;
   QUESTS.forEach(q=>{const done=q.check(state.log,remaining);const d=document.createElement("div");d.style.cssText=`display:flex;align-items:center;gap:14px;padding:14px 16px;border:3px solid ${done?th.accent+"60":th.border+"60"};background:${done?th.accent+"10":questBg};`;d.innerHTML=`<div style="width:30px;height:30px;flex-shrink:0;border:3px solid ${done?th.accent:questBox};background:${done?th.accent:"transparent"};display:flex;align-items:center;justify-content:center;font-size:14px;color:${th.bg};box-shadow:${done?`0 0 10px ${th.accent}`:""}">${done?"✓":""}</div><div style="flex:1;font-size:16px;color:${done?th.accent:questText};">${q.icon} ${q.label}</div>`;ql.appendChild(d);});
 
-  // (C) Quick-add recent foods
+  // (C) Quick-add usual foods
   const qp=el("quickadd-panel"),qlist=el("quickadd-list");
   qp.querySelector("div").style.color=th.primary;
-  // Get last 5 unique food names
-  const recent=[];
-  for(let i=state.log.length-1;i>=0&&recent.length<5;i--){
-    const e=state.log[i];
-    if(e.type==="food"&&!recent.find(r=>r.name===e.name)) recent.push(e);
-  }
-  if(recent.length>0){
+  const usual=getFrequentFoods(6);
+  if(usual.length>0){
     qp.style.display="block";
     qlist.innerHTML="";
-    recent.forEach(item=>{
+    usual.forEach(item=>{
       const chip=document.createElement("button");
       chip.className="btn";
       chip.style.cssText=`padding:10px 14px;font-size:14px;background:${th.btnFood.bg};border:2px solid ${th.btnFood.border};color:${th.btnFood.color};border-radius:2px;`;
       chip.textContent=`+ ${item.name} (${item.calories})`;
       chip.addEventListener("click",()=>{
+        ensureToday();
         state.log.push({id:Date.now(),name:item.name,calories:item.calories,type:"food"});
         saveDay();renderMain();showToast("✓ LAGT TIL!");maybeRefreshCoachOnLog();
       });
@@ -992,7 +1018,7 @@ function renderLog(){
     const btn=entry.type==="food"?th.btnFood:th.btnEx,calColor=entry.type==="food"?th.danger:th.accent,sign=entry.type==="food"?"−":"+",icon=entry.type==="food"?"🍎":"⚡";
     const card=document.createElement("div");card.className="panel";
     card.style.cssText=`display:flex;align-items:center;gap:14px;padding:16px 18px;background:${th.panel};border:3px solid ${btn.border}60;margin-bottom:0;`;
-    card.innerHTML=`<div style="width:48px;height:48px;flex-shrink:0;background:${btn.bg};border:3px solid ${btn.border};display:flex;align-items:center;justify-content:center;font-size:24px;">${icon}</div><div style="flex:1;"><div style="font-size:15px;margin-bottom:6px;line-height:1.5;color:${th.text};">${entry.name}</div><div style="font-size:18px;font-weight:700;color:${calColor};text-shadow:0 0 8px ${calColor}60;">${sign}${entry.calories} kcal</div></div><div style="display:flex;flex-direction:column;gap:8px;flex-shrink:0;"><button class="btn edit-btn" data-id="${entry.id}" style="width:44px;height:44px;font-size:18px;background:${th.panel};border:2px solid ${th.primary}60;color:${th.primary};display:flex;align-items:center;justify-content:center;">✏️</button><button class="btn del-btn" data-id="${entry.id}" style="width:44px;height:44px;font-size:18px;background:${th.panel};border:2px solid ${th.danger}60;color:${th.danger};display:flex;align-items:center;justify-content:center;">🗑</button></div>`;
+    card.innerHTML=`<div style="width:48px;height:48px;flex-shrink:0;background:${btn.bg};border:3px solid ${btn.border};display:flex;align-items:center;justify-content:center;font-size:24px;">${icon}</div><div style="flex:1;"><div style="font-size:15px;margin-bottom:6px;line-height:1.5;color:${th.text};">${esc(entry.name)}</div><div style="font-size:18px;font-weight:700;color:${calColor};text-shadow:0 0 8px ${calColor}60;">${sign}${entry.calories} kcal</div></div><div style="display:flex;flex-direction:column;gap:8px;flex-shrink:0;"><button class="btn edit-btn" data-id="${entry.id}" style="width:44px;height:44px;font-size:18px;background:${th.panel};border:2px solid ${th.primary}60;color:${th.primary};display:flex;align-items:center;justify-content:center;">✏️</button><button class="btn del-btn" data-id="${entry.id}" style="width:44px;height:44px;font-size:18px;background:${th.panel};border:2px solid ${th.danger}60;color:${th.danger};display:flex;align-items:center;justify-content:center;">🗑</button></div>`;
     list.appendChild(card);
   });
   list.querySelectorAll(".del-btn").forEach(b=>b.addEventListener("click",()=>{state.log=state.log.filter(e=>e.id!==parseInt(b.dataset.id));saveDay();renderLog();renderMain();maybeRefreshCoachOnLog();}));
@@ -1016,7 +1042,7 @@ function openEditModal(entry){
   modal=document.createElement("div");modal.id="edit-modal";
   modal.style.cssText=`position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;`;
   const calColor=entry.type==="food"?th.danger:th.accent;
-  modal.innerHTML=`<div style="background:${th.panel};border:3px solid ${th.primary};padding:24px;width:100%;max-width:440px;animation:slideUp 0.2s ease;backdrop-filter:blur(8px);"><div style="font-size:18px;color:${th.primary};margin-bottom:20px;font-weight:700;letter-spacing:1px;">✏️ REDIGER</div><div style="margin-bottom:14px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">NAVN</div><input id="edit-name" type="text" value="${entry.name}" style="font-size:16px;padding:14px;background:${th.bg};border-color:${th.primary}60;color:${th.text};"/></div><div style="margin-bottom:20px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">KALORIER (KCAL)</div><input id="edit-cal" type="text" inputmode="numeric" value="${entry.calories}" style="font-size:36px;text-align:center;padding:14px;background:${th.bg};border-color:${calColor}60;color:${calColor};font-weight:700;"/></div><div style="display:flex;gap:10px;"><button class="btn" id="edit-save" style="flex:2;padding:18px;font-size:16px;background:${th.primary}22;color:${th.primary};border:3px solid ${th.primary};letter-spacing:1px;">✓ LAGRE</button><button class="btn" id="edit-cancel" style="flex:1;padding:18px;font-size:16px;background:transparent;color:${th.subtext};border:3px solid ${th.border};letter-spacing:1px;">AVBRYT</button></div></div>`;
+  modal.innerHTML=`<div style="background:${th.panel};border:3px solid ${th.primary};padding:24px;width:100%;max-width:440px;animation:slideUp 0.2s ease;backdrop-filter:blur(8px);"><div style="font-size:18px;color:${th.primary};margin-bottom:20px;font-weight:700;letter-spacing:1px;">✏️ REDIGER</div><div style="margin-bottom:14px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">NAVN</div><input id="edit-name" type="text" value="${esc(entry.name)}" style="font-size:16px;padding:14px;background:${th.bg};border-color:${th.primary}60;color:${th.text};"/></div><div style="margin-bottom:20px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">KALORIER (KCAL)</div><input id="edit-cal" type="text" inputmode="numeric" value="${entry.calories}" style="font-size:36px;text-align:center;padding:14px;background:${th.bg};border-color:${calColor}60;color:${calColor};font-weight:700;"/></div><div style="display:flex;gap:10px;"><button class="btn" id="edit-save" style="flex:2;padding:18px;font-size:16px;background:${th.primary}22;color:${th.primary};border:3px solid ${th.primary};letter-spacing:1px;">✓ LAGRE</button><button class="btn" id="edit-cancel" style="flex:1;padding:18px;font-size:16px;background:transparent;color:${th.subtext};border:3px solid ${th.border};letter-spacing:1px;">AVBRYT</button></div></div>`;
   document.body.appendChild(modal);
   const ec=document.getElementById("edit-cal");ec.addEventListener("focus",()=>ec.select());ec.addEventListener("input",()=>{ec.value=ec.value.replace(/[^0-9]/g,"");});
   document.getElementById("edit-cancel").addEventListener("click",()=>modal.remove());
@@ -1237,6 +1263,7 @@ async function generateCoachAdvice(force){
   if(!key){ct.textContent="Legg til en API-nøkkel i innstillinger for personlige råd fra coachen din! 🥕";return;}
   if(state.coachLoading)return;
   state.coachLoading=true;
+  const day=TODAY;
   const rb=el("btn-coach-refresh");const ri=el("coach-refresh-icon");
   if(rb)rb.style.pointerEvents="none";
   if(ri){ri.style.display="inline-block";ri.style.animation="spin 0.8s linear infinite";}
@@ -1247,7 +1274,7 @@ async function generateCoachAdvice(force){
     const clean=txt.replace(/^["']|["']$/g,"").trim();
     state.coachText=clean;
     ct.textContent=clean;
-    save("cq_coach",{date:TODAY,text:clean});
+    save("cq_coach",{date:day,text:clean});
   }catch(e){
     ct.textContent="Kunne ikke hente råd: "+(e.message||"ukjent feil").slice(0,400);
   }
@@ -1458,7 +1485,7 @@ function init(){
   el("file-input-camera").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;state.imageFile=file;setAiNote("");el("add-name").value="";el("add-cal").value="";const r=new FileReader();r.onload=ev=>{el("img-preview").src=ev.target.result;el("img-preview-wrap").style.display="block";updateAddConfirmBtn();};r.readAsDataURL(file);e.target.value="";});
   el("btn-remove-img").addEventListener("click",()=>{state.imageFile=null;el("img-preview-wrap").style.display="none";el("file-input").value="";updateAddConfirmBtn();});
   el("btn-analyze").addEventListener("click",analyzeWithAI);
-  el("btn-add-confirm").addEventListener("click",()=>{const name=el("add-name").value.trim(),cal=parseInt(el("add-cal").value)||0;if(!name||!cal)return;state.log.push({id:Date.now(),name,calories:cal,type:state.addType});saveDay();renderMain();el("add-name").value="";el("add-cal").value="";el("img-preview-wrap").style.display="none";el("file-input").value="";state.imageFile=null;updateAddConfirmBtn();el("nav-log-label").textContent=`LOGG (${state.log.length})`;showToast(state.addType==="exercise"?"⚡ TRENING LOGGET!":"✓ MAT LOGGET!");if(state.addType==="exercise")showExerciseCheer();switchAddType("food");maybeRefreshCoachOnLog();});
+  el("btn-add-confirm").addEventListener("click",()=>{const name=el("add-name").value.trim(),cal=parseInt(el("add-cal").value)||0;if(!name||!cal)return;ensureToday();state.log.push({id:Date.now(),name,calories:cal,type:state.addType});saveDay();renderMain();el("add-name").value="";el("add-cal").value="";el("img-preview-wrap").style.display="none";el("file-input").value="";state.imageFile=null;updateAddConfirmBtn();el("nav-log-label").textContent=`LOGG (${state.log.length})`;showToast(state.addType==="exercise"?"⚡ TRENING LOGGET!":"✓ MAT LOGGET!");if(state.addType==="exercise")showExerciseCheer();switchAddType("food");maybeRefreshCoachOnLog();});
   el("settings-budget").addEventListener("focus",e=>e.target.select());
   el("settings-budget").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"");});
   el("btn-save-settings").addEventListener("click",()=>{const nb=parseInt(el("settings-budget").value)||2000,nk=el("settings-api").value.trim(),gk=el("settings-gemini").value.trim();state.budget=nb;state.apiKey=nk;state.geminiKey=gk;state.profile.age=el("settings-age").value.trim();state.profile.weight=el("settings-weight").value.trim();state.profile.notes=el("settings-notes").value.trim();const ci=el("settings-coachinstr").value.trim();state.coachInstructions=ci||DEFAULT_COACH_INSTRUCTIONS;save("cq_budget",nb);save("cq_apikey",nk);save("cq_geminikey",gk);save("cq_provider",state.provider);save("cq_theme",state.themeId);save("cq_profile",state.profile);save("cq_coachlen",state.coachLen);save("cq_exercisegoal",state.exerciseGoal);save("cq_coachinstr",state.coachInstructions);save("cq_coach",null);applyTheme(resolveTheme(state.themeId));renderMain();navTo("main");showToast("⚙ LAGRET!");});
@@ -1467,6 +1494,7 @@ function init(){
   el("btn-reset-log").addEventListener("click",()=>{
     if(state.log.length===0&&getHistory().length===0){showToast("Ingenting å slette");return;}
     if(confirm("Slette all logg og statistikk? Dette fjerner dagens logg, historikk og streaks, men beholder profil og innstillinger. Kan ikke angres.")){
+      ensureToday();
       state.log=[];
       saveDay();
       save("cq_history",[]);
@@ -1481,16 +1509,16 @@ function init(){
   // Check for day change when app regains focus (e.g. opened next morning)
   document.addEventListener("visibilitychange",()=>{
     if(document.visibilityState==="visible"){
-      const d=new Date();
-      const nowDate=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-      const saved=load("cq_day",null);
-      // Don't interrupt an in-progress photo/analysis (e.g. returning from camera)
-      const busy=state.imageFile||state.coachLoading;
-      if(saved&&saved.date!==nowDate&&!busy){
-        location.reload();
-      }
+      // A reload also picks up new app versions, but must not discard unfinished input
+      // (e.g. returning from the camera). Then just switch day in place.
+      const busy=state.imageFile||state.coachLoading||el("edit-modal")||state.screen==="settings"||el("add-name").value||el("add-cal").value;
+      if(dateStr(new Date())!==LOADED_ON&&!busy)location.reload();
+      else ensureToday();
     }
   });
+
+  // Switch day if midnight passes while the app stays open
+  setInterval(ensureToday,30000);
 
   // Live-update when OS switches light/dark, if user is on Auto theme
   if(window.matchMedia){
