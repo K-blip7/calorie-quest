@@ -11,7 +11,7 @@ Ingen installasjon, konto eller kloning nødvendig — åpne lenken i nettlesere
 ## Funksjoner
 
 - **Kanin-følgesvenn**: Maskoten reagerer på fremgangen din i sanntid — humør og energimåler (gulrøtter) endres etter hvor mye av kaloribudsjettet som er igjen, og en liten feiringsanimasjon dukker opp når du logger trening.
-- **AI-basert logging**: Ta bilde av maten (eller skriv navnet), så estimerer AI-modellen kalorier automatisk. Den kjenner også igjen trening, for eksempel et bilde av treningsklokka eller et skjermbilde fra Garmin Connect, og leser av aktive kalorier. Støtter både **Claude** (Anthropic) og **Gemini** (Google) — du velger selv og bruker din egen API-nøkkel.
+- **AI-basert logging**: Ta bilde av maten (eller skriv navnet), så estimerer AI-modellen kalorier automatisk. Den kjenner også igjen trening, for eksempel et bilde av treningsklokka eller et skjermbilde fra Garmin Connect, og leser av aktive kalorier, distanse, tid og sted når det står i bildet. Støtter både **Claude** (Anthropic) og **Gemini** (Google) — du velger selv og bruker din egen API-nøkkel.
 - **AI-coach**: Får daglige, personlige tilbakemeldinger basert på dagens logg, den siste uka, streaks og treningsmål.
 - **Daglige quests**: Enkle mål som "Logg 3 måltider", "Tren én gang" og "Hold budsjettet" — gir en følelse av fremgang utover selve tallene.
 - **Hurtigvalg**: Matvarene du har logget oftest den siste måneden ligger klare på forsiden, så du kan legge dem til med ett trykk.

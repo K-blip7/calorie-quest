@@ -1510,11 +1510,17 @@ Brukeren har valgt "${state.addType}" i appen. Bruk det bare hvis innholdet er t
 - Viser bildet en oppsummering for HELE DAGEN (ikke én økt), sett "day_total" til true og bruk dagens aktive kalorier. Vises bare totalen inkludert hvile, sett "calories" til null.
 - Vises ingen kalorier, anslå moderat ut fra aktivitet, varighet og distanse for en person på ${weight||"ca. 75"} kg.
 
+- "name" skal beskrive økten kort: aktivitet, distanse, varighet og sted, i den rekkefølgen. Mønster: "<aktivitet> <distanse> km på <varighet> i <sted>".
+- Ta KUN med opplysninger som står leselig i bildet eller i teksten fra brukeren. Mangler noe, eller er du usikker på det, utelat den delen. Ikke gjett, ikke regn ut verdier som ikke vises, og ikke utled stedet fra kart, landskap eller bakgrunn.
+- Gjengi tallene slik de vises, med norsk desimalkomma. Bruk økten sin varighet, ikke klokkeslettet. Vises både tid i bevegelse og total tid, bruk tiden som er merket som øktens tid.
+- Gjelder bildet hele dagen, skriv for eksempel "Aktivitet hele dagen", uten å slå sammen økter.
+
 3. HVIS MAT:
 - Identifiser matvarene og mengden som FAKTISK vises eller beskrives. Tell enheter hvis mulig, og bruk tallerken, bestikk eller emballasje som holdepunkt. KUN hvis mengden er helt uklar: anta én normal porsjon.
+- "name" skal være et kort navn på maten.
 - Beregn kalorier for den mengden, verken for høyt eller for lavt.
 
-Svar med KUN et JSON-objekt, ingen forklaring, ingen markdown. Format: {"type":"food"|"exercise"|"unknown","name":"<kort norsk navn>","calories":<heltall eller null>,"day_total":<true|false>}.
+Svar med KUN et JSON-objekt, ingen forklaring, ingen markdown. Format: {"type":"food"|"exercise"|"unknown","name":"<norsk navn, maks 80 tegn>","calories":<heltall eller null>,"day_total":<true|false>}.
 ${name?`Tekst fra brukeren: ${name}`:"Brukeren har ikke skrevet noe tekst."}`;
 }
 
