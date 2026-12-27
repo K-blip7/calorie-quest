@@ -1,4 +1,4 @@
-<!-- Calorie Quest v99 -->
+<!-- Calorie Quest v100 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -67,6 +67,32 @@
     @keyframes bunnyHop{0%{transform:translateY(0) scale(1)}25%{transform:translateY(-18px) scale(1.05,0.95)}50%{transform:translateY(0) scale(1.02,0.98)}65%{transform:translateY(-7px)}100%{transform:translateY(0) scale(1)}}
     .bunny-hop{animation:bunnyHop 0.6s ease-out;}
     @keyframes carrotPop{0%{transform:translate(0,0) rotate(0deg) scale(0.4);opacity:0}20%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1);opacity:0}}
+    .bunny-spin{animation:bunnySpin 0.7s ease-in-out;}
+    @keyframes bunnySpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+    .bunny-eat{animation:bunnyEat 0.9s ease-in-out;}
+    @keyframes bunnyEat{0%,100%{transform:scale(1)}15%,45%,75%{transform:scale(1.05,0.94) translateY(3px)}30%,60%{transform:scale(0.98,1.03)}}
+    .bunny-run{animation:bunnyRun 0.28s ease-in-out 4;}
+    @keyframes bunnyRun{0%,100%{transform:translate(-5px,0) rotate(-5deg)}25%,75%{transform:translate(0,-8px)}50%{transform:translate(5px,0) rotate(5deg)}}
+    .bunny-sleepy{animation:bunnySleepy 1.8s ease-in-out;}
+    @keyframes bunnySleepy{0%,100%{transform:scale(1)}35%,60%{transform:scale(0.98,1.06) rotate(-4deg)}80%{transform:scale(1.03,0.95) rotate(3deg)}}
+    .bunny-dizzy{animation:bunnyDizzy 1.4s ease-in-out;}
+    @keyframes bunnyDizzy{0%{transform:rotate(0)}50%{transform:rotate(720deg)}62%{transform:rotate(708deg)}76%{transform:rotate(730deg)}88%{transform:rotate(714deg)}100%{transform:rotate(720deg)}}
+    .ear-l,.ear-r{transform-box:fill-box;transform-origin:50% 100%;}
+    .bunny-ears .ear-l{animation:earWave 0.35s ease-in-out 3;}
+    .bunny-ears .ear-r{animation:earWave 0.35s ease-in-out 0.12s 3 reverse;}
+    @keyframes earWave{0%,100%{transform:rotate(0)}30%{transform:rotate(-16deg)}70%{transform:rotate(12deg)}}
+    .eye-r{transform-box:fill-box;transform-origin:50% 50%;}
+    .bunny-wink .eye-r{animation:bunnyWink 0.9s ease-in-out;}
+    @keyframes bunnyWink{0%,20%,80%,100%{transform:scaleY(1)}35%,65%{transform:scaleY(0.12)}}
+    #hero-wrap,#coach-bunny-wrap{z-index:6;}
+    #bunny-bubble{position:absolute;z-index:7;padding:11px 14px;font-size:16px;line-height:1.35;font-weight:700;text-align:left;overflow-wrap:anywhere;background:var(--bub-bg);border:3px solid var(--bub-border);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,0.25);pointer-events:none;}
+    #bunny-bubble.side{left:100%;top:14px;animation:bubbleIn 0.2s ease-out;}
+    #bunny-bubble.below{left:50%;top:calc(100% + 6px);width:260px;margin-left:-130px;text-align:center;animation:bubbleIn 0.2s ease-out;}
+    #bunny-bubble::before{content:"";position:absolute;width:13px;height:13px;background:var(--bub-bg);border:solid var(--bub-border);border-width:0 0 3px 3px;}
+    #bunny-bubble.side::before{left:-9px;top:20px;transform:rotate(45deg);}
+    #bunny-bubble.below::before{left:50%;margin-left:-8px;top:-9px;transform:rotate(135deg);}
+    @keyframes bubbleIn{from{transform:scale(0.7);opacity:0}to{transform:scale(1);opacity:1}}
+    @media (prefers-reduced-motion:reduce){[class*="bunny-"],[class*="bunny-"] *,#bunny-bubble{animation:none!important;}}
     .pop-carrot{position:absolute;font-size:22px;pointer-events:none;animation:carrotPop 0.7s ease-out forwards;will-change:transform,opacity;z-index:5;}
     @keyframes cheerIn{0%{opacity:0;transform:scale(0.6)}60%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
     @keyframes cheerOut{0%{opacity:1}100%{opacity:0;transform:scale(0.9)}}
@@ -329,7 +355,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v99</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v100</div>
       </div>
       <div class="action-bar" style="padding:12px;border-top:2px solid;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;border:2px solid;letter-spacing:1px;">LAGRE</button>
@@ -444,20 +470,75 @@ function showExerciseCheer(){
   setTimeout(()=>{ov.remove();},2250);
 }
 
-// Playful tap animation: bunny hops + carrots pop out. Works for both home hero and coach bunny.
-function playBunnyAnimation(bunnyEl,containerEl){
-  if(!bunnyEl||!containerEl)return;
-  // Hop
-  bunnyEl.classList.remove("bunny-hop");
-  void bunnyEl.offsetWidth; // reflow to restart animation
-  bunnyEl.classList.add("bunny-hop");
-  // Carrots pop out from center
-  const n=4;
-  for(let i=0;i<n;i++){
+// --- Bunny tap: a reaction plus a speech bubble based on today's log. All local, no AI. ---
+const BUNNY_REACTIONS=["bunny-hop","bunny-spin","bunny-ears","bunny-wink","bunny-eat","bunny-run","bunny-sleepy","bunny-dizzy"];
+let bunnyTaps=[],bunnyRecent=[],bunnyLastReaction="",bunnyBubbleTimer=null;
+
+// Returns {now: lines that fit the situation, any: general lines}
+function bunnyLines(){
+  const now=[],hr=new Date().getHours(),late=hr>=22||hr<5,morning=hr>=5&&hr<10;
+  const short=t=>{const s=t.trim();return s.length>42?s.slice(0,40).trimEnd()+"…":s;};
+  const foods=state.log.filter(e=>e.type==="food"),training=state.log.filter(e=>e.type==="exercise");
+  const rem=getRemaining(),streak=getBudgetStreak(),week=getWeekProgress(),left=state.exerciseGoal-week;
+  const questsDone=QUESTS.filter(q=>q.check(state.log,rem)).length;
+  const yesterday=getDayMap()[dateStr(addDays(parseLocalDate(TODAY),-1))];
+
+  if(late)now.push("Gjesp … kaniner trenger også søvn.","Er du våken ennå? Jeg har alt funnet pysjen.");
+  if(!foods.length){
+    if(morning)now.push("God morgen! Hva blir det til frokost?","Morgen! Ørene er oppe, resten av meg kommer snart.");
+    else if(!late)now.push("Jeg har ikke hørt om noe mat i dag. Har du glemt å logge?","Hva har du spist i dag? Jeg er nysgjerrig!");
+  }else{
+    const usual=getFrequentFoods(5).filter(f=>f.count>=3).map(f=>f.name.trim().toLowerCase());
+    const last=foods[foods.length-1],fav=foods.find(f=>usual.includes(f.name.trim().toLowerCase()));
+    if(fav)now.push(`${short(fav.name)} igjen? Du har god smak!`,`${short(fav.name)} er visst en favoritt hos deg.`);
+    else now.push(`${short(last.name)}? Fikk du spart en smak til meg?`);
+    if(rem<0)now.push("Litt over i dag. Vi hopper videre i morgen!","Én dag avgjør ingenting. Jeg heier på deg uansett!");
+    else if(rem<=state.budget*0.2)now.push(`${rem} kcal igjen. Jeg stemmer for gulrot.`);
+    else if(hr>=18&&!late)now.push(`${rem} kcal igjen i dag. Har du husket å logge alt?`);
+    else now.push(`${rem} kcal igjen. God plass til noe godt!`);
+  }
+  if(training.length){
+    const t=short(training[training.length-1].name);
+    now.push(`${t}? Ørene mine blafret bare av å tenke på det!`,`${t}! Den økten fortjener en gulrot.`);
+  }else if(yesterday&&yesterday.burned>0)now.push("Du trente i går. Kjenner du det i beina?");
+  if(left===1&&!training.length)now.push("Bare én treningsdag igjen, så er ukemålet i boks!");
+  else if(left<=0)now.push(`Ukemålet er nådd: ${week} ${week===1?"treningsdag":"treningsdager"}! Seiersdans!`);
+  if(streak>=2)now.push(`${streak} dager på rad innenfor budsjettet! Jeg er en stolt kanin.`);
+  if(questsDone===QUESTS.length)now.push("Alle quests fullført! Du er dagens helt.");
+  const any=["Hei, du! Fint å se deg.","Et glass vann, kanskje? Jeg tar et også.","Visste du at gulrøtter smaker best i godt selskap?","Jeg øver på hoppene mine. Så du den?","Små hopp teller også.","Snute, ører, hale. Alt på plass!"];
+  return {now,any};
+}
+function pickBunnyLine(){
+  const {now,any}=bunnyLines(),fresh=l=>l.filter(t=>!bunnyRecent.includes(t));
+  const a=fresh(now),b=fresh(any);
+  // Mostly about the day, with a general line now and then
+  const pool=a.length&&(Math.random()<0.8||!b.length)?a:b.length?b:any;
+  const line=pool[Math.floor(Math.random()*pool.length)];
+  bunnyRecent=[...bunnyRecent,line].slice(-4);
+  return line;
+}
+
+function showBunnyBubble(text,containerEl){
+  const old=el("bunny-bubble");if(old)old.remove();
+  clearTimeout(bunnyBubbleTimer);
+  const th=resolveTheme(state.themeId),side=containerEl.id==="hero-wrap";
+  const b=document.createElement("div");
+  b.id="bunny-bubble";b.className=side?"side":"below";b.setAttribute("role","status");
+  b.style.setProperty("--bub-bg",th.id==="light"?"#ffffff":"#1c3764");
+  b.style.setProperty("--bub-border",th.primary);
+  b.style.color=th.text;
+  if(side)b.style.width=`${Math.min(215,el("app").getBoundingClientRect().right-containerEl.getBoundingClientRect().left-containerEl.offsetWidth-10)}px`;
+  b.textContent=text;
+  containerEl.appendChild(b);
+  bunnyBubbleTimer=setTimeout(()=>b.remove(),2200+text.length*45);
+}
+
+function popAround(containerEl,icons){
+  icons.forEach((icon,i)=>{
     const c=document.createElement("div");
     c.className="pop-carrot";
-    c.textContent="🥕";
-    const angle=(-90+(i-(n-1)/2)*38)*Math.PI/180; // fan upward
+    c.textContent=icon;
+    const angle=(-90+(i-(icons.length-1)/2)*38)*Math.PI/180; // fan upward
     const dist=50+Math.random()*25;
     c.style.setProperty("--dx",`${Math.cos(angle)*dist}px`);
     c.style.setProperty("--dy",`${Math.sin(angle)*dist}px`);
@@ -466,7 +547,34 @@ function playBunnyAnimation(bunnyEl,containerEl){
     c.style.marginLeft="-11px";
     containerEl.appendChild(c);
     setTimeout(()=>c.remove(),750);
+  });
+}
+
+// Works for both the home hero (SVG) and the coach bunny (emoji).
+function playBunnyAnimation(bunnyEl,containerEl){
+  if(!bunnyEl||!containerEl)return;
+  const t=Date.now(),hr=new Date().getHours();
+  bunnyTaps=[...bunnyTaps.filter(x=>t-x<2500),t];
+  let reaction,line;
+  if(bunnyTaps.length>=6){
+    bunnyTaps=[];
+    reaction="bunny-dizzy";
+    line=["Hei, det kiler!","Hihi, stopp! Nå snurrer alt!","Oi, hvor mange gulrøtter ser du?"][Math.floor(Math.random()*3)];
+  }else{
+    const pool=["bunny-hop","bunny-spin","bunny-eat"];
+    if(bunnyEl.id==="hero-svg")pool.push("bunny-ears","bunny-wink"); // needs separate ears and eyes
+    if(getBurned()>0)pool.push("bunny-run");
+    if(hr>=22||hr<5)pool.push("bunny-sleepy");
+    const choices=pool.filter(r=>r!==bunnyLastReaction);
+    reaction=choices[Math.floor(Math.random()*choices.length)];
+    line=pickBunnyLine();
   }
+  bunnyLastReaction=reaction;
+  bunnyEl.classList.remove(...BUNNY_REACTIONS);
+  void bunnyEl.getBoundingClientRect(); // reflow to restart animation
+  bunnyEl.classList.add(reaction);
+  popAround(containerEl,{"bunny-dizzy":["⭐","💫","⭐","💫"],"bunny-sleepy":["💤","💤"],"bunny-run":["💨","💨"],"bunny-eat":["🥕"]}[reaction]||["🥕","🥕","🥕","🥕"]);
+  showBunnyBubble(line,containerEl);
 }
 function getUsed(){return state.log.filter(e=>e.type==="food").reduce((s,e)=>s+e.calories,0)}
 function getBurned(){return state.log.filter(e=>e.type==="exercise").reduce((s,e)=>s+e.calories,0)}
@@ -746,10 +854,10 @@ function heroSVG(mood,th,questsDone,trainedToday){
   const iCy=sadness>0?lerp(20,35,sadness):lerp(20,17,progress);
   const iRx=sadness>0?lerp(4.5,5,sadness):4.5;
   const iRy=sadness>0?13:lerp(13,14,progress);
-  const ears=`<ellipse cx="${eCx}" cy="${eCy}" rx="${eRx}" ry="${eRy}" fill="${fur}" transform="rotate(${-eAng} ${eCx} ${eCy})"/>
-        <ellipse cx="${eCx}" cy="${iCy}" rx="${iRx}" ry="${iRy}" fill="${innerEar}" transform="rotate(${-eAng} ${eCx} ${eCy})" opacity="0.85"/>
+  const ears=`<g class="ear-l"><ellipse cx="${eCx}" cy="${eCy}" rx="${eRx}" ry="${eRy}" fill="${fur}" transform="rotate(${-eAng} ${eCx} ${eCy})"/>
+        <ellipse cx="${eCx}" cy="${iCy}" rx="${iRx}" ry="${iRy}" fill="${innerEar}" transform="rotate(${-eAng} ${eCx} ${eCy})" opacity="0.85"/></g><g class="ear-r">
         <ellipse cx="${80-eCx}" cy="${eCy}" rx="${eRx}" ry="${eRy}" fill="${fur}" transform="rotate(${eAng} ${80-eCx} ${eCy})"/>
-        <ellipse cx="${80-eCx}" cy="${iCy}" rx="${iRx}" ry="${iRy}" fill="${innerEar}" transform="rotate(${eAng} ${80-eCx} ${eCy})" opacity="0.85"/>`;
+        <ellipse cx="${80-eCx}" cy="${iCy}" rx="${iRx}" ry="${iRy}" fill="${innerEar}" transform="rotate(${eAng} ${80-eCx} ${eCy})" opacity="0.85"/></g>`;
 
   // Eyes only grow/brighten on the happy side (matches original: sad1/sad2/neutral share eyes)
   const eyeR=lerp(3.5,4.0,progress);
@@ -763,8 +871,8 @@ function heroSVG(mood,th,questsDone,trainedToday){
   const mouthPath=Math.abs(ctrlOffset)<0.3
     ?`<line x1="${mx1}" y1="${my}" x2="${mx2}" y2="${my}" stroke="#8a6a70" stroke-width="2" stroke-linecap="round"/>`
     :`<path d="M${mx1} ${my} Q40 ${my+ctrlOffset} ${mx2} ${my}" stroke="#8a6a70" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
-  const face=`<circle cx="32" cy="${eyeCy}" r="${eyeR}" fill="#3a3a45"/><circle cx="48" cy="${eyeCy}" r="${eyeR}" fill="#3a3a45"/>
-        <circle cx="33" cy="${hlCy}" r="${hlR}" fill="#fff"/><circle cx="49" cy="${hlCy}" r="${hlR}" fill="#fff"/>
+  const face=`<circle cx="32" cy="${eyeCy}" r="${eyeR}" fill="#3a3a45"/><circle cx="33" cy="${hlCy}" r="${hlR}" fill="#fff"/>
+        <g class="eye-r"><circle cx="48" cy="${eyeCy}" r="${eyeR}" fill="#3a3a45"/><circle cx="49" cy="${hlCy}" r="${hlR}" fill="#fff"/></g>
         ${mouthPath}`;
   // Nose + cheeks (cheeks fade in only on the happy side, past halfway progress)
   const noseEl=`<path d="M37 53 L43 53 L40 57 Z" fill="${nose}"/>`;
