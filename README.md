@@ -12,7 +12,7 @@ Ingen installasjon, konto eller kloning nødvendig — åpne lenken i nettlesere
 
 - **Kanin-følgesvenn**: Maskoten reagerer på fremgangen din i sanntid — humør og energimåler (gulrøtter) endres etter hvor mye av kaloribudsjettet som er igjen, og en liten feiringsanimasjon dukker opp når du logger trening.
 - **AI-basert logging**: Ta bilde av maten (eller skriv navnet), så estimerer AI-modellen kalorier automatisk. Den kjenner også igjen trening, for eksempel et bilde av treningsklokka eller et skjermbilde fra Garmin Connect, og leser av aktive kalorier. Støtter både **Claude** (Anthropic) og **Gemini** (Google) — du velger selv og bruker din egen API-nøkkel.
-- **AI-coach**: Får daglige, personlige tilbakemeldinger basert på loggen din, streaks og treningsmål.
+- **AI-coach**: Får daglige, personlige tilbakemeldinger basert på dagens logg, den siste uka, streaks og treningsmål.
 - **Daglige quests**: Enkle mål som "Logg 3 måltider", "Tren én gang" og "Hold budsjettet" — gir en følelse av fremgang utover selve tallene.
 - **Hurtigvalg**: Matvarene du har logget oftest den siste måneden ligger klare på forsiden, så du kan legge dem til med ett trykk.
 - **Historikk**: Se uke for uke i en graf eller hele måneden i en kalender. Trykk på en dag for å se hva du logget, rette feil eller legge til noe du glemte.
@@ -27,8 +27,8 @@ Ingen installasjon, konto eller kloning nødvendig — åpne lenken i nettlesere
 Calorie Quest har **ingen backend og ingen server vi kontrollerer**. Appen er ren HTML/CSS/JavaScript som kjører 100 % i din egen nettleser.
 
 - **Lagres kun lokalt** i nettleserens `localStorage` på din enhet: profil (alder, vekt, notater), mat- og treningslogg (opptil 720 dager), streaks, valgt tema og API-nøkkelen din. Ingenting av dette sendes til oss — det finnes ingen database å sende det til.
-- **Sendes direkte til AI-leverandøren, ikke via oss**: Når du analyserer et bilde eller en tekst, eller får råd fra coachen (som bruker profilen, dagens logg og streakene dine), sendes forespørselen direkte fra nettleseren din til Anthropic sin eller Googles API, med din egen API-nøkkel. Ingen mellomliggende server ser eller lagrer dataene dine.
-- **Gratisnivået til Gemini**: Bruker du Gemini gratis, kan Google bruke det du sender (matbilder, tekst og profilopplysninger som vekt) til å forbedre produktene sine.
+- **Sendes direkte til AI-leverandøren, ikke via oss**: Når du analyserer et bilde eller en tekst, eller får råd fra coachen (som bruker profilen, dagens logg, mat- og treningsloggen for de siste 7 dagene, summer for de siste 30 dagene og streakene dine), sendes forespørselen direkte fra nettleseren din til Anthropic sin eller Googles API, med din egen API-nøkkel. Ingen mellomliggende server ser eller lagrer dataene dine.
+- **Gratisnivået til Gemini**: Bruker du Gemini gratis, kan Google bruke det du sender (matbilder, tekst, logg og profilopplysninger som vekt) til å forbedre produktene sine.
 - Sletter du nettleserdataene (eller trykker "Slett all logg og statistikk" i innstillinger), er informasjonen borte for godt — det finnes ingen sky-backup å hente den fra.
 
 ## Skaffe og sette inn API-nøkkel

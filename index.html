@@ -1,4 +1,4 @@
-<!-- Calorie Quest v98 -->
+<!-- Calorie Quest v99 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -329,7 +329,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v98</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v99</div>
       </div>
       <div class="action-bar" style="padding:12px;border-top:2px solid;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;border:2px solid;letter-spacing:1px;">LAGRE</button>
@@ -1348,6 +1348,25 @@ async function callAI(promptText){
   }
 }
 
+// Trend for the coach: the last 30 days before today. Days without a log are left out.
+function coachTrend(){
+  const from=dateStr(addDays(parseLocalDate(TODAY),-30));
+  const days=getHistory().filter(h=>h.date>=from&&h.date<TODAY&&h.logged),st=periodStats(days);
+  if(!st.done)return "Ingen historikk ennå.";
+  return `Siste 30 dager: ${st.done} dager logget. Av disse: innenfor budsjett ${st.within}, trening ${st.trained}. Netto i snitt ${st.avg} kcal per dag.`;
+}
+// One line per day for the 7 days before today, oldest first.
+function coachWeekLog(){
+  const map=getDayMap();
+  const list=(items,type)=>items.filter(e=>e.type===type).slice(0,20).map(e=>`${e.name.slice(0,80)} (${e.calories})`).join(", ");
+  return Array.from({length:7},(_,i)=>{
+    const d=addDays(parseLocalDate(TODAY),i-7),h=map[dateStr(d)],day=`- ${WEEKDAYS_LONG[(d.getDay()+6)%7]} ${d.getDate()}.${d.getMonth()+1}`;
+    if(!h||!h.logged)return `${day}: ikke logget`;
+    const diff=h.eaten-h.burned-h.budget,items=h.items||[],food=list(items,"food"),ex=list(items,"exercise");
+    return `${day}: spist ${h.eaten}, trent ${h.burned}, ${diff>0?`${diff} kcal over budsjettet`:"innenfor budsjettet"}.${food?` Mat: ${food}.`:""}${ex?` Trening: ${ex}.`:""}${h.base||!h.items?" (Hva som ble logget, er ikke fullstendig lagret.)":""}`;
+  }).join("\n");
+}
+
 function buildCoachPrompt(){
   const used=getUsed(),burned=getBurned(),remaining=getRemaining();
   const p=state.profile;
@@ -1357,19 +1376,7 @@ function buildCoachPrompt(){
   const hr=new Date().getHours();
   const tod=hr<10?"morgen":hr<14?"formiddag":hr<17?"ettermiddag":hr<21?"kveld":"sen kveld";
   // History / trends
-  const hist=getHistory();
-  let trendTxt="Ingen historikk ennå.";
-  if(hist.length){
-    const days=hist.length;
-    const within=hist.filter(h=>h.withinBudget).length;
-    const trained=hist.filter(h=>h.burned>0).length;
-    let streak=0;
-    for(let i=hist.length-1;i>=0;i--){if(hist[i].withinBudget)streak++;else break;}
-    trendTxt=`Siste ${days} dager: innenfor budsjett ${within} av ${days} dager`;
-    if(streak>=2)trendTxt+=`, ${streak} dager på rad innenfor budsjett`;
-    if(trained>0)trendTxt+=`, trente ${trained} av ${days} dager`;
-    trendTxt+=".";
-  }
+  const trendTxt=coachTrend(),weekLog=coachWeekLog();
   // Current streaks (live)
   const bStreak=getBudgetStreak();
   const eStreak=getExerciseStreak(state.exerciseGoal);
@@ -1406,12 +1413,16 @@ LENGDE: ${lenSpec.para} ${lenSpec.total}
 Det er ${tod} nå. Bruk følgende data om brukeren:
 Profil: ${profileTxt}
 Trend: ${trendTxt}
+Siste 7 dager før i dag:
+${weekLog}
 Streaks: ${streakTxt}
 Ukestatus trening: ${weekTxt}
 Dagens budsjett: ${state.budget} kcal.
 Spist i dag: ${foods}.
 Trening i dag: ${ex}.
 Gjenstående: ${remaining} kcal.
+
+Bruk de siste 7 dagene til å se mønstre i kosthold, kalorier og trening, og nevn det viktigste hvis det er nyttig. Råd for resten av dagen skal bygge på dagens logg. Dager som ikke er logget, er ukjente: ikke anta at brukeren spiste lite eller gikk over budsjettet. Ikke dikt opp mat eller tall som ikke står her.
 
 Skriv meldingen nå (kun selve teksten):`;
 }
