@@ -43,11 +43,13 @@ Calorie Quest has **no backend and no server that we control**. The app is plain
 - **Gemini's free tier**: If you use Gemini for free, Google may use what you send (food photos, text, logs and profile details such as weight) to improve its products.
 - **No backup**: If you clear your browser data, or tap "Delete all logs and statistics" in settings, the log is gone for good.
 
-Fonts are loaded from Google Fonts.
+The app loads nothing from third parties, and a content security policy only lets it contact the two AI providers.
 
 ## Getting an API key
 
 You need one key, from either Anthropic (Claude) or Google (Gemini).
+
+The key is stored unencrypted in your browser. Create a separate key just for this app, set a spending limit with the provider, and don't enter it on a device you share with others. If you think someone else has seen it, delete it at the provider and create a new one.
 
 ### Option A: Claude (Anthropic)
 
@@ -98,6 +100,7 @@ You only need this if you want to change the code. There is no build step and th
 - `manifest.json` – PWA manifest (icons, name, theme)
 - `sw.js` – service worker for caching and offline use
 - `icons/` – app icons
+- `fonts/` – the Rajdhani font ([SIL Open Font License](fonts/LICENSE.txt))
 - `docs/` – screenshots for this page
 
 ### Translations
@@ -106,4 +109,4 @@ All texts are in the `I18N` object in `index.html`, with the same keys for every
 
 ## License
 
-CC0-1.0 – see [LICENSE](LICENSE).
+CC0-1.0 – see [LICENSE](LICENSE). The font in `fonts/` has its own license.

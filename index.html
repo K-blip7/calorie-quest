@@ -3,6 +3,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
+  <!-- Only the two AI providers may be contacted, so code that shouldn't be here can't easily send data elsewhere -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"/>
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
   <meta name="theme-color" content="#0f0a1e"/>
   <meta name="mobile-web-app-capable" content="yes"/>
@@ -12,9 +14,9 @@
   <link rel="manifest" href="manifest.json"/>
   <link rel="apple-touch-icon" href="icons/icon-192.png"/>
   <title>Calorie Quest</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
   <style>
+    @font-face{font-family:'Rajdhani';font-weight:600;font-display:swap;src:url(fonts/rajdhani-latin-600-normal.woff2) format('woff2');}
+    @font-face{font-family:'Rajdhani';font-weight:700;font-display:swap;src:url(fonts/rajdhani-latin-700-normal.woff2) format('woff2');}
     *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
     html,body{height:100%;overflow:hidden;}
     body{font-family:'Rajdhani',sans-serif;font-weight:600;background:#0f0a1e;color:#f3e8ff;}
@@ -200,7 +202,7 @@
         </div>
         <div>
           <div id="add-name-label" style="font-size:16px;letter-spacing:1px;margin-bottom:10px;opacity:0.5;"></div>
-          <input id="add-name" type="text" style="font-size:20px;padding:15px 18px;"/>
+          <input id="add-name" type="text" maxlength="120" style="font-size:20px;padding:15px 18px;"/>
         </div>
         <div>
           <div style="font-size:16px;letter-spacing:1px;margin-bottom:10px;opacity:0.5;" data-i18n="calories">KALORIER (KCAL)</div>
@@ -355,12 +357,12 @@
           </div>
           <div id="claude-key-wrap">
             <div style="font-size:14px;letter-spacing:1px;margin-bottom:8px;opacity:0.5;" data-i18n="claudeKey">ANTHROPIC API-NØKKEL</div>
-            <input id="settings-api" type="password" placeholder="sk-ant-..." style="font-size:14px;padding:14px;margin-bottom:8px;"/>
+            <input id="settings-api" type="password" autocomplete="off" placeholder="sk-ant-..." style="font-size:14px;padding:14px;margin-bottom:8px;"/>
             <div style="font-size:12px;opacity:0.35;line-height:1.6;" data-i18n="claudeKeySub">Hent nøkkel på console.anthropic.com</div>
           </div>
           <div id="gemini-key-wrap" style="display:none;">
             <div style="font-size:14px;letter-spacing:1px;margin-bottom:8px;opacity:0.5;" data-i18n="geminiKey">GOOGLE GEMINI API-NØKKEL</div>
-            <input id="settings-gemini" type="password" placeholder="AIza..." style="font-size:14px;padding:14px;margin-bottom:8px;"/>
+            <input id="settings-gemini" type="password" autocomplete="off" placeholder="AIza..." style="font-size:14px;padding:14px;margin-bottom:8px;"/>
             <div style="font-size:12px;opacity:0.35;line-height:1.6;" data-i18n="geminiKeySub">Hent nøkkel på aistudio.google.com</div>
           </div>
           <div style="font-size:12px;margin-top:12px;opacity:0.35;line-height:1.6;" data-i18n="keysLocal">Nøkler lagres kun lokalt på denne enheten.</div>
@@ -446,7 +448,7 @@ no:{
   weekdays:["man","tir","ons","tor","fre","lør","søn"],weekdaysLong:["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"],
   dayNum:d=>`${d}.`,dayMonth:(d,m)=>`${d}. ${m}`,fullDay:(w,dm)=>`${w} ${dm}`,
   weekTitle:(w,s,sm,e,em)=>`Uke ${w} · ${s}.${sm?" "+sm:""}–${e}. ${em}`,
-  errNetwork:"Nettverksfeil – sjekk internettforbindelsen",errAllModels:"Alle modeller feilet: ",errRefused:"Claude avslo forespørselen",errTooLong:"Svaret ble for langt",errEmpty:"Tomt svar",errNoKey:"Mangler API-nøkkel",errBadKey:"Ugyldig API-nøkkel",errQuota:"Kvote/rate-grense nådd",errParse:"Tolking feilet",errInvalid:"Ugyldig svar fra AI",errUnknownType:"Fant verken mat eller trening",errUnknown:"ukjent feil",analyzeFail:"Analyse feilet: ",
+  errNetwork:"Nettverksfeil – sjekk internettforbindelsen",errTimeout:"Fikk ikke svar i tide – prøv igjen",errAllModels:"Alle modeller feilet: ",errRefused:"Claude avslo forespørselen",errTooLong:"Svaret ble for langt",errEmpty:"Tomt svar",errNoKey:"Mangler API-nøkkel",errBadKey:"Ugyldig API-nøkkel",errQuota:"Kvote/rate-grense nådd",errParse:"Tolking feilet",errInvalid:"Ugyldig svar fra AI",errUnknownType:"Fant verken mat eller trening",errUnknown:"ukjent feil",analyzeFail:"Analyse feilet: ",
   needKey:"Legg til API-nøkkel i innstillinger!",
   isExNote:"⚡ Gjenkjent som trening. Feil? Trykk MAT øverst.",isFoodNote:"🍎 Gjenkjent som mat. Feil? Trykk TRENING øverst.",noActiveCal:"Fant ikke aktive kalorier. Skriv dem inn selv.",noCal:"Fant ikke kalorier. Skriv dem inn selv.",dayTotal:"Dette ser ut til å gjelde hele dagen. Økter du alt har logget, kan bli talt dobbelt.",
   isEx:"⚡ Gjenkjent som trening",isFood:"🍎 Gjenkjent som mat",analyzeDone:"✓ AI-analyse klar!",
@@ -538,7 +540,7 @@ en:{
   weekdays:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],weekdaysLong:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
   dayNum:d=>`${d}`,dayMonth:(d,m)=>`${d} ${m}`,fullDay:(w,dm)=>`${w} ${dm}`,
   weekTitle:(w,s,sm,e,em)=>`Week ${w} · ${s}${sm?" "+sm:""}–${e} ${em}`,
-  errNetwork:"Network error – check your internet connection",errAllModels:"All models failed: ",errRefused:"Claude declined the request",errTooLong:"The reply was too long",errEmpty:"Empty reply",errNoKey:"API key missing",errBadKey:"Invalid API key",errQuota:"Quota or rate limit reached",errParse:"Couldn't read the reply",errInvalid:"Invalid reply from the AI",errUnknownType:"Found neither food nor exercise",errUnknown:"unknown error",analyzeFail:"Analysis failed: ",
+  errNetwork:"Network error – check your internet connection",errTimeout:"No reply in time – try again",errAllModels:"All models failed: ",errRefused:"Claude declined the request",errTooLong:"The reply was too long",errEmpty:"Empty reply",errNoKey:"API key missing",errBadKey:"Invalid API key",errQuota:"Quota or rate limit reached",errParse:"Couldn't read the reply",errInvalid:"Invalid reply from the AI",errUnknownType:"Found neither food nor exercise",errUnknown:"unknown error",analyzeFail:"Analysis failed: ",
   needKey:"Add an API key in settings!",
   isExNote:"⚡ Recognized as exercise. Wrong? Tap FOOD at the top.",isFoodNote:"🍎 Recognized as food. Wrong? Tap EXERCISE at the top.",noActiveCal:"Couldn't find active calories. Please enter them yourself.",noCal:"Couldn't find any calories. Please enter them yourself.",dayTotal:"This looks like a total for the whole day. Workouts you've already logged may be counted twice.",
   isEx:"⚡ Recognized as exercise",isFood:"🍎 Recognized as food",analyzeDone:"✓ AI analysis ready!",
@@ -630,7 +632,7 @@ de:{
   weekdays:["Mo","Di","Mi","Do","Fr","Sa","So"],weekdaysLong:["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"],
   dayNum:d=>`${d}.`,dayMonth:(d,m)=>`${d}. ${m}`,fullDay:(w,dm)=>`${w}, ${dm}`,
   weekTitle:(w,s,sm,e,em)=>`KW ${w} · ${s}.${sm?" "+sm:""}–${e}. ${em}`,
-  errNetwork:"Netzwerkfehler – prüfe deine Internetverbindung",errAllModels:"Alle Modelle fehlgeschlagen: ",errRefused:"Claude hat die Anfrage abgelehnt",errTooLong:"Die Antwort war zu lang",errEmpty:"Leere Antwort",errNoKey:"API-Schlüssel fehlt",errBadKey:"Ungültiger API-Schlüssel",errQuota:"Kontingent oder Limit erreicht",errParse:"Antwort nicht lesbar",errInvalid:"Ungültige Antwort der KI",errUnknownType:"Weder Essen noch Training erkannt",errUnknown:"unbekannter Fehler",analyzeFail:"Analyse fehlgeschlagen: ",
+  errNetwork:"Netzwerkfehler – prüfe deine Internetverbindung",errTimeout:"Keine rechtzeitige Antwort – versuch es noch einmal",errAllModels:"Alle Modelle fehlgeschlagen: ",errRefused:"Claude hat die Anfrage abgelehnt",errTooLong:"Die Antwort war zu lang",errEmpty:"Leere Antwort",errNoKey:"API-Schlüssel fehlt",errBadKey:"Ungültiger API-Schlüssel",errQuota:"Kontingent oder Limit erreicht",errParse:"Antwort nicht lesbar",errInvalid:"Ungültige Antwort der KI",errUnknownType:"Weder Essen noch Training erkannt",errUnknown:"unbekannter Fehler",analyzeFail:"Analyse fehlgeschlagen: ",
   needKey:"Füge in den Einstellungen einen API-Schlüssel hinzu!",
   isExNote:"⚡ Als Training erkannt. Falsch? Tippe oben auf ESSEN.",isFoodNote:"🍎 Als Essen erkannt. Falsch? Tippe oben auf TRAINING.",noActiveCal:"Keine aktiven Kalorien gefunden. Bitte selbst eingeben.",noCal:"Keine Kalorien gefunden. Bitte selbst eingeben.",dayTotal:"Das scheint für den ganzen Tag zu gelten. Bereits eingetragene Trainings werden eventuell doppelt gezählt.",
   isEx:"⚡ Als Training erkannt",isFood:"🍎 Als Essen erkannt",analyzeDone:"✓ KI-Analyse fertig!",
@@ -961,6 +963,18 @@ function loadDay(){
   if(!day||day.date!==TODAY){
     save("cq_day",{date:TODAY,log:state.log});
   }
+}
+// True while the user has unfinished input that a reload would throw away
+function isBusy(){
+  return !!(state.imageFile||state.coachLoading||el("edit-modal")||state.screen==="settings"||el("add-name").value||el("add-cal").value);
+}
+// The app can be open in several tabs or windows. Pick up what the others have saved,
+// so this one doesn't overwrite it with its own older log.
+function syncDay(){
+  const day=load("cq_day",null);
+  if(!day||day.date!==TODAY){ensureToday();return;}
+  state.log=day.log;
+  renderMain();renderLog();
 }
 function saveDay(){save("cq_day",{date:TODAY,log:state.log})}
 // Starts a new day if midnight has passed while the app was open. Waits while an
@@ -1680,7 +1694,7 @@ function openEditModal(entry,opts={}){
   modal=document.createElement("div");modal.id="edit-modal";
   modal.style.cssText=`position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;`;
   const calColor=entry.type==="food"?th.danger:th.accent;
-  modal.innerHTML=`<div style="background:${th.panel};border:3px solid ${th.primary};padding:24px;width:100%;max-width:440px;animation:slideUp 0.2s ease;backdrop-filter:blur(8px);"><div style="font-size:18px;color:${th.primary};margin-bottom:20px;font-weight:700;letter-spacing:1px;">${opts.title||tr("editTitle")}</div>${opts.pickType?`<div style="display:flex;gap:10px;margin-bottom:14px;"><button class="btn edit-type" data-type="food" style="flex:1;padding:12px;font-size:14px;">🍎 ${tr("food")}</button><button class="btn edit-type" data-type="exercise" style="flex:1;padding:12px;font-size:14px;">⚡ ${tr("exercise")}</button></div>`:""}<div style="margin-bottom:14px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">${tr("nameCap")}</div><input id="edit-name" type="text" value="${esc(entry.name)}" style="font-size:16px;padding:14px;background:${th.bg};border-color:${th.primary}60;color:${th.text};"/></div><div style="margin-bottom:20px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">${tr("calories")}</div><input id="edit-cal" type="text" maxlength="5" inputmode="numeric" value="${entry.calories}" style="font-size:36px;text-align:center;padding:14px;background:${th.bg};border-color:${calColor}60;color:${calColor};font-weight:700;"/></div><div style="display:flex;gap:10px;"><button class="btn" id="edit-save" style="flex:2;padding:18px;font-size:16px;background:${th.primary}22;color:${th.primary};border:3px solid ${th.primary};letter-spacing:1px;">${tr("saveCheck")}</button><button class="btn" id="edit-cancel" style="flex:1;padding:18px;font-size:16px;background:transparent;color:${th.subtext};border:3px solid ${th.border};letter-spacing:1px;">${tr("cancel")}</button></div></div>`;
+  modal.innerHTML=`<div style="background:${th.panel};border:3px solid ${th.primary};padding:24px;width:100%;max-width:440px;animation:slideUp 0.2s ease;backdrop-filter:blur(8px);"><div style="font-size:18px;color:${th.primary};margin-bottom:20px;font-weight:700;letter-spacing:1px;">${opts.title||tr("editTitle")}</div>${opts.pickType?`<div style="display:flex;gap:10px;margin-bottom:14px;"><button class="btn edit-type" data-type="food" style="flex:1;padding:12px;font-size:14px;">🍎 ${tr("food")}</button><button class="btn edit-type" data-type="exercise" style="flex:1;padding:12px;font-size:14px;">⚡ ${tr("exercise")}</button></div>`:""}<div style="margin-bottom:14px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">${tr("nameCap")}</div><input id="edit-name" type="text" maxlength="120" value="${esc(entry.name)}" style="font-size:16px;padding:14px;background:${th.bg};border-color:${th.primary}60;color:${th.text};"/></div><div style="margin-bottom:20px;"><div style="font-size:14px;color:${th.subtext};margin-bottom:8px;letter-spacing:1px;">${tr("calories")}</div><input id="edit-cal" type="text" maxlength="5" inputmode="numeric" value="${entry.calories}" style="font-size:36px;text-align:center;padding:14px;background:${th.bg};border-color:${calColor}60;color:${calColor};font-weight:700;"/></div><div style="display:flex;gap:10px;"><button class="btn" id="edit-save" style="flex:2;padding:18px;font-size:16px;background:${th.primary}22;color:${th.primary};border:3px solid ${th.primary};letter-spacing:1px;">${tr("saveCheck")}</button><button class="btn" id="edit-cancel" style="flex:1;padding:18px;font-size:16px;background:transparent;color:${th.subtext};border:3px solid ${th.border};letter-spacing:1px;">${tr("cancel")}</button></div></div>`;
   document.body.appendChild(modal);
   const ec=document.getElementById("edit-cal");ec.addEventListener("focus",()=>ec.select());ec.addEventListener("input",()=>{ec.value=ec.value.replace(/[^0-9]/g,"");});
   const styleTypes=()=>modal.querySelectorAll(".edit-type").forEach(b=>{const on=b.dataset.type===type;b.style.border=`2px solid ${on?th.primary:th.border}`;b.style.background=on?th.primary+"22":"transparent";b.style.color=on?th.primary:th.subtext;});
@@ -1754,20 +1768,32 @@ function setProvider(p){
   else{Object.assign(gp.style,{border:"3px solid #4285f4",background:"rgba(66,133,244,0.15)",color:isLight?"#1d4ed8":"#93c5fd"});Object.assign(cp.style,{border:`3px solid ${inactive.border}`,background:inactive.bg,color:inactive.color});el("gemini-key-wrap").style.display="block";el("claude-key-wrap").style.display="none";}
 }
 
+// Sends a request to an AI provider. Gives up after 90 seconds, so the app never hangs on a bad connection.
+async function aiFetch(url,headers,body){
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),90000);
+  try{
+    const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(body),signal:ctl.signal});
+    const text=await res.text();
+    let data={};try{data=JSON.parse(text);}catch{}
+    return {ok:res.ok,status:res.status,data};
+  }catch{
+    throw new Error(tr(ctl.signal.aborted?"errTimeout":"errNetwork"));
+  }finally{clearTimeout(timer);}
+}
+
 // Shared Gemini call with automatic fallback. Collects per-model status for diagnostics.
 // Pass `models` to control the order tried (cheapest-first vs best-first).
 async function geminiCall(key,contents,genConfig,models){
   models=models||["gemini-helium","gemini-3.5-flash-lite","gemini-3.6-flash"];
   const attempts=[];
   for(const model of models){
-    const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+    const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     // Thinking counts toward maxOutputTokens, so keep it low. Sampling parameters (temperature etc.) are deprecated.
     const cfg={...genConfig,thinkingConfig:{thinkingLevel:"low"}};
-    let res;
-    try{ res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents,generationConfig:cfg})}); }
-    catch(fetchErr){ throw new Error(tr("errNetwork")); }
+    // The key goes in a header, not in the address, so it does not end up in logs
+    const res=await aiFetch(url,{"x-goog-api-key":key},{contents,generationConfig:cfg});
     if(res.ok){
-      const data=await res.json();
+      const data=res.data;
       if(data.error){
         attempts.push(`${model}: ${(data.error.message||"").slice(0,80)}`);
         continue;
@@ -1775,8 +1801,7 @@ async function geminiCall(key,contents,genConfig,models){
       return data;
     }
     // Not OK - record exact status and message
-    const e=await res.json().catch(()=>({}));
-    const msg=e?.error?.message||"";
+    const msg=res.data?.error?.message||"";
     attempts.push(`${model}: [${res.status}] ${msg.slice(0,80)}`);
     // Hard errors that won't change between models: stop immediately
     if(res.status===400||res.status===401||res.status===403||res.status===429){
@@ -1788,9 +1813,9 @@ async function geminiCall(key,contents,genConfig,models){
 
 async function claudeCall(key,content,model="claude-sonnet-5-6"){
   // max_tokens must also cover the model's thinking, which can't be turned off
-  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model,max_tokens:4096,output_config:{effort:"low"},messages:[{role:"user",content}]})});
-  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e?.error?.message||`HTTP ${res.status}`);}
-  const data=await res.json();
+  const res=await aiFetch("https://api.anthropic.com/v1/messages",{"x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},{model,max_tokens:4096,output_config:{effort:"low"},messages:[{role:"user",content}]});
+  if(!res.ok)throw new Error(res.data?.error?.message||`HTTP ${res.status}`);
+  const data=res.data;
   if(data.stop_reason==="refusal")throw new Error(tr("errRefused"));
   if(data.stop_reason==="max_tokens")throw new Error(tr("errTooLong"));
   const txt=(data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("").trim();
@@ -2030,10 +2055,11 @@ async function analyzeWithAI(){
     if(switched)switchAddType(parsed.type);
     // Keep what the user typed. Only use AI's name if the field was empty (e.g. image-only analysis)
     if(!el("add-name").value.trim() && parsed.name){
-      el("add-name").value=parsed.name;
+      el("add-name").value=String(parsed.name).slice(0,120);
       state.aiName=el("add-name").value;
     }
-    const cal=parsed.calories===null?NaN:Math.round(Number(parsed.calories));
+    const num=parsed.calories===null?NaN:Math.round(Number(parsed.calories));
+    const cal=num>=0&&num<=99999?num:NaN;
     el("add-cal").value=Number.isFinite(cal)?String(cal):"";
     const isEx=state.addType==="exercise",notes=[];
     if(switched)notes.push(isEx?tr("isExNote"):tr("isFoodNote"));
@@ -2126,7 +2152,7 @@ function init(){
   el("file-input-camera").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;state.imageFile=file;setAiNote("");if(el("add-name").value===state.aiName)el("add-name").value="";el("add-cal").value="";const r=new FileReader();r.onload=ev=>{el("img-preview").src=ev.target.result;el("img-preview-wrap").style.display="block";updateAddConfirmBtn();};r.readAsDataURL(file);e.target.value="";});
   el("btn-remove-img").addEventListener("click",()=>{state.imageFile=null;el("img-preview-wrap").style.display="none";el("file-input").value="";updateAddConfirmBtn();});
   el("btn-analyze").addEventListener("click",analyzeWithAI);
-  el("btn-add-confirm").addEventListener("click",()=>{const name=el("add-name").value.trim(),cal=parseInt(el("add-cal").value)||0;if(!name||!cal)return;state.addRun++;ensureToday();state.log.push({id:Date.now(),name,calories:cal,type:state.addType});saveDay();renderMain();el("add-name").value="";el("add-cal").value="";el("img-preview-wrap").style.display="none";el("file-input").value="";state.imageFile=null;updateAddConfirmBtn();el("nav-log-label").textContent=`${tr("navLog")} (${state.log.length})`;showToast(state.addType==="exercise"?tr("exLogged"):tr("foodLogged"));if(state.addType==="exercise")showExerciseCheer();switchAddType("food");maybeRefreshCoachOnLog();});
+  el("btn-add-confirm").addEventListener("click",()=>{const name=el("add-name").value.trim(),cal=parseInt(el("add-cal").value)||0;if(!name||cal<=0)return;state.addRun++;ensureToday();state.log.push({id:Date.now(),name,calories:cal,type:state.addType});saveDay();renderMain();el("add-name").value="";el("add-cal").value="";el("img-preview-wrap").style.display="none";el("file-input").value="";state.imageFile=null;updateAddConfirmBtn();el("nav-log-label").textContent=`${tr("navLog")} (${state.log.length})`;showToast(state.addType==="exercise"?tr("exLogged"):tr("foodLogged"));if(state.addType==="exercise")showExerciseCheer();switchAddType("food");maybeRefreshCoachOnLog();});
   el("settings-budget").addEventListener("focus",e=>e.target.select());
   el("settings-budget").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"");});
   el("btn-save-settings").addEventListener("click",()=>{const nb=parseInt(el("settings-budget").value)||2000,nk=el("settings-api").value.trim(),gk=el("settings-gemini").value.trim();state.budget=nb;state.apiKey=nk;state.geminiKey=gk;state.profile.age=el("settings-age").value.trim();state.profile.weight=el("settings-weight").value.trim();state.profile.notes=el("settings-notes").value.trim();state.coachInstructions=customCoachInstr(el("settings-coachinstr").value);save("cq_budget",nb);save("cq_apikey",nk);save("cq_geminikey",gk);save("cq_provider",state.provider);save("cq_theme",state.themeId);save("cq_profile",state.profile);save("cq_coachlen",state.coachLen);save("cq_exercisegoal",state.exerciseGoal);save("cq_coachinstr",state.coachInstructions);save("cq_coach",null);applyTheme(resolveTheme(state.themeId));renderMain();navTo("main");showToast(tr("settingsSaved"));});
@@ -2153,10 +2179,14 @@ function init(){
     if(document.visibilityState==="visible"){
       // A reload also picks up new app versions, but must not discard unfinished input
       // (e.g. returning from the camera). Then just switch day in place.
-      const busy=state.imageFile||state.coachLoading||el("edit-modal")||state.screen==="settings"||el("add-name").value||el("add-cal").value;
-      if(dateStr(new Date())!==LOADED_ON&&!busy)location.reload();
-      else ensureToday();
+      if(dateStr(new Date())!==LOADED_ON&&!isBusy())location.reload();
+      else syncDay();
     }
+  });
+
+  window.addEventListener("storage",e=>{
+    if(e.key===null)location.reload();
+    else if(e.key==="cq_day"||e.key==="cq_history")syncDay();
   });
 
   // Switch day if midnight passes while the app stays open
@@ -2185,7 +2215,7 @@ if("serviceWorker" in navigator){
         nw.addEventListener("statechange",()=>{
           if(nw.state==="installed"&&navigator.serviceWorker.controller){
             nw.postMessage({type:"SKIP_WAITING"});
-            navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());
+            navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!isBusy())location.reload();});
           }
         });
       });
