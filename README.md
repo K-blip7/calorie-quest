@@ -19,7 +19,7 @@ Ingen installasjon, konto eller kloning nødvendig — åpne lenken i nettlesere
 - **Historikk**: Se uke for uke i en graf eller hele måneden i en kalender. Trykk på en dag for å se hva du logget, rette feil eller legge til noe du glemte.
 - **Streaks**: Sporer både antall dager på rad innenfor kaloribudsjettet og antall uker på rad treningsmålet er nådd. Uka som pågår, bryter ikke treningsstreaken før den er over.
 - **Eget budsjett og treningsmål**: Du setter selv daglig kaloribudsjett og hvor mange dager i uka du vil trene.
-- **Valgfri profil**: Alder, kjønn, vekt, mål, aktivitetsnivå og notater gjør rådene fra AI-coachen mer personlige. Du kan også endre coachens instruksjoner og hvor lange rådene skal være.
+- **Valgfri profil**: Alder, kjønn, vekt, mål, aktivitetsnivå og notater gjør rådene fra AI-coachen mer personlige. Du kan også velge hvor lange rådene skal være, og under «Avansert» endre hvordan coachen svarer.
 - **Lyst og mørkt tema**: Velg selv, eller la Auto følge innstillingen på telefonen.
 - **Fungerer som app (PWA)**: Kan installeres på hjemskjermen på mobil/desktop, fungerer offline for grensesnittet takket være en service worker.
 

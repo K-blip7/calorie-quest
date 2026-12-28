@@ -1,4 +1,4 @@
-<!-- Calorie Quest v100 -->
+<!-- Calorie Quest v101 -->
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -268,11 +268,18 @@
           <div style="font-size:16px;letter-spacing:1px;margin-bottom:14px;opacity:0.5;">DAGLIG KALORIBUDSJETT</div>
           <input id="settings-budget" type="text" inputmode="numeric" style="font-size:28px;text-align:center;padding:16px;letter-spacing:2px;font-weight:700;"/>
           <div style="font-size:14px;margin-top:10px;text-align:center;opacity:0.3;letter-spacing:1px;">KCAL PER DAG</div>
+          <div style="font-size:16px;letter-spacing:1px;opacity:0.5;margin:24px 0 10px;">💪 TRENINGSMÅL PER UKE</div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <button class="btn" id="exgoal-minus" style="width:48px;height:48px;font-size:24px;border:2px solid;display:flex;align-items:center;justify-content:center;">−</button>
+            <div id="exgoal-val" style="flex:1;text-align:center;font-size:24px;font-weight:700;"></div>
+            <button class="btn" id="exgoal-plus" style="width:48px;height:48px;font-size:24px;border:2px solid;display:flex;align-items:center;justify-content:center;">+</button>
+          </div>
+          <div style="font-size:12px;opacity:0.4;margin-top:6px;text-align:center;">dager med trening per uke for å holde streaken</div>
         </div>
         <!-- Om meg (profile for AI coach) -->
         <div id="profile-card" class="panel" style="padding:20px;border:3px solid;">
           <div style="font-size:16px;letter-spacing:1px;margin-bottom:6px;opacity:0.5;">👤 OM MEG</div>
-          <div style="font-size:12px;opacity:0.4;margin-bottom:16px;line-height:1.5;">Valgfritt – gjør AI-rådene mer personlige. Lagres kun lokalt.</div>
+          <div style="font-size:12px;opacity:0.4;margin-bottom:16px;line-height:1.5;">Valgfritt – gjør AI-rådene mer personlige. Lagres på enheten, og sendes til AI-leverandøren når coachen lager råd.</div>
           <div style="display:flex;gap:10px;margin-bottom:12px;">
             <div style="flex:1;">
               <div style="font-size:13px;opacity:0.5;margin-bottom:6px;">ALDER</div>
@@ -301,27 +308,24 @@
             <button class="btn activity-btn" data-val="moderat" style="flex:1;padding:12px;font-size:13px;border:2px solid;">Moderat</button>
             <button class="btn activity-btn" data-val="høy" style="flex:1;padding:12px;font-size:13px;border:2px solid;">Høy</button>
           </div>
-          <div style="font-size:13px;opacity:0.5;margin-bottom:6px;">NOTATER / PREFERANSER</div>
-          <textarea id="settings-notes" rows="4" placeholder="f.eks. vegetarianer, allergisk mot nøtter, trener til maraton, liker enkle middager..." style="font-size:14px;padding:12px;width:100%;resize:vertical;min-height:90px;font-family:'Rajdhani',sans-serif;font-weight:600;line-height:1.4;box-sizing:border-box;"></textarea>
-          <div style="font-size:13px;opacity:0.5;margin:16px 0 6px;">🐰 LENGDE PÅ COACH-RÅD</div>
+          <div style="font-size:13px;opacity:0.5;margin-bottom:6px;">DETTE BØR COACHEN VITE OM MEG</div>
+          <textarea id="settings-notes" rows="4" placeholder="f.eks. vegetarianer, vondt i kneet, jobber skift, liker enkle middager..." style="font-size:14px;padding:12px;width:100%;resize:vertical;min-height:90px;font-family:'Rajdhani',sans-serif;font-weight:600;line-height:1.4;box-sizing:border-box;"></textarea>
+        </div>
+        <!-- Coach -->
+        <div id="coachsettings-card" class="panel" style="padding:20px;border:3px solid;">
+          <div style="font-size:16px;letter-spacing:1px;margin-bottom:16px;opacity:0.5;">🐰 COACH</div>
+          <div style="font-size:13px;opacity:0.5;margin-bottom:6px;">LENGDE PÅ RÅD</div>
           <div id="coachlen-toggle" style="display:flex;gap:8px;">
             <button class="btn coachlen-btn" data-val="kort" style="flex:1;padding:12px;font-size:13px;border:2px solid;">Kort</button>
             <button class="btn coachlen-btn" data-val="medium" style="flex:1;padding:12px;font-size:13px;border:2px solid;">Medium</button>
             <button class="btn coachlen-btn" data-val="lang" style="flex:1;padding:12px;font-size:13px;border:2px solid;">Lang</button>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px;">
-            <span style="font-size:13px;opacity:0.5;">🐰 COACHENS INSTRUKSJONER</span>
-            <button class="btn" id="btn-coach-reset" style="font-size:11px;padding:6px 10px;border:2px solid;">↺ Tilbakestill</button>
-          </div>
-          <div style="font-size:12px;opacity:0.4;margin-bottom:8px;line-height:1.5;">Styr coachens tone og fokus. Dagens logg, streaks og kalorier legges til automatisk.</div>
-          <textarea id="settings-coachinstr" rows="8" style="font-size:13px;padding:12px;width:100%;resize:vertical;min-height:160px;font-family:'Rajdhani',sans-serif;font-weight:600;line-height:1.45;box-sizing:border-box;"></textarea>
-          <div style="font-size:13px;opacity:0.5;margin:16px 0 6px;">💪 TRENINGSMÅL PER UKE</div>
-          <div style="display:flex;align-items:center;gap:14px;">
-            <button class="btn" id="exgoal-minus" style="width:48px;height:48px;font-size:24px;border:2px solid;display:flex;align-items:center;justify-content:center;">−</button>
-            <div id="exgoal-val" style="flex:1;text-align:center;font-size:24px;font-weight:700;"></div>
-            <button class="btn" id="exgoal-plus" style="width:48px;height:48px;font-size:24px;border:2px solid;display:flex;align-items:center;justify-content:center;">+</button>
-          </div>
-          <div style="font-size:12px;opacity:0.4;margin-top:6px;text-align:center;">dager med trening per uke for å holde streaken</div>
+          <details id="coach-advanced" style="margin-top:16px;">
+            <summary style="cursor:pointer;padding:12px 0;font-size:14px;font-weight:700;">Avansert: endre hvordan coachen svarer</summary>
+            <div style="font-size:13px;opacity:0.6;margin-bottom:10px;line-height:1.5;">Styrer tonen og hva coachen legger vekt på. De fleste trenger ikke endre dette. Ting om deg selv skriver du under «Om meg».</div>
+            <textarea id="settings-coachinstr" rows="8" style="font-size:13px;padding:12px;width:100%;resize:vertical;min-height:160px;font-family:'Rajdhani',sans-serif;font-weight:600;line-height:1.45;box-sizing:border-box;"></textarea>
+            <button class="btn" id="btn-coach-reset" style="width:100%;margin-top:10px;font-size:13px;padding:12px;border:2px solid;">↺ Tilbakestill til standard</button>
+          </details>
         </div>
         <!-- 2. Theme -->
         <div id="theme-card" class="panel" style="padding:20px;border:3px solid;">
@@ -355,7 +359,7 @@
         <!-- Reset day (forslag A) -->
         <button class="btn" id="btn-reset-log" style="width:100%;padding:14px;font-size:14px;background:transparent;color:#ef4444;border:2px solid rgba(239,68,68,0.4);letter-spacing:1px;">🗑 SLETT ALL LOGG OG STATISTIKK</button>
         <!-- Version -->
-        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v100</div>
+        <div style="text-align:center;font-size:12px;opacity:0.3;letter-spacing:1px;padding:4px 0 8px;">Calorie Quest v101</div>
       </div>
       <div class="action-bar" style="padding:12px;border-top:2px solid;flex-shrink:0;">
         <button class="btn" id="btn-save-settings" style="width:100%;padding:14px;font-size:15px;border:2px solid;letter-spacing:1px;">LAGRE</button>
@@ -995,7 +999,7 @@ function applyTheme(th){
   document.querySelectorAll(".nav-btn").forEach(b=>{b.style.color="#8a8a9a";});
   const activeNav=el({main:"nav-home",add:"nav-add",log:"nav-log",coach:"nav-coach"}[state.screen]||"nav-home");
   if(activeNav)activeNav.style.color=th.primary;
-  ["budget-card","profile-card","api-card","theme-card"].forEach(id=>{const c=el(id);if(c){c.style.background=th.panel;c.style.borderColor=th.border;}});
+  ["budget-card","profile-card","coachsettings-card","api-card","theme-card"].forEach(id=>{const c=el(id);if(c){c.style.background=th.panel;c.style.borderColor=th.border;}});
   el("ai-panel").style.background=th.panel;el("ai-panel").style.borderColor=th.secondary+"60";el("ai-panel").querySelector("div").style.color=th.secondary;
   el("btn-analyze").style.borderColor=th.secondary;el("btn-analyze").style.color=th.secondary;el("btn-analyze").style.background=th.secondary+"22";
 }
